@@ -4,8 +4,8 @@
 
 | Step | Scope | Dependencies | Verification |
 | :--- | :--- | :--- | :--- |
-| **P1: Docker & DB Bootstrap** | Add `docker-compose.yml` (`postgres:17-alpine`, `minio`, `mailpit`), `pg` + `node-pg-migrate`, `app_migrator` & `app_user` roles, `app.current_user_id()` | Phase 0 Approval | `docker compose up -d` healthy; `devquest_dev` & `devquest_test` reachable |
-| **P2: Auth & M1 Schema** | Install `better-auth`, run `auth.*` + M1 `public.*` migrations (`0001`, `0002`), port `src/modules/iam/` + `/api/v1/me*` + `(auth)/*` | P1 | Clean `migrate up/down`, 100% RLS positive & negative tests pass against `devquest_test` |
+| **P1: Docker, DB & M1 Backend Port (Done)** | `docker-compose.yml` (`postgres:17-alpine`), `pg` + `node-pg-migrate`, `app_migrator`/`app_user`/`auth_service`, `app.current_user_id()`, M1 core schema & RLS (`0001`–`0003`), `src/lib/db/`, `src/modules/iam/` | Phase 0 Approval | `docker compose up -d --wait` healthy; clean `migrate up/down`; 25/25 unit & `devquest_test` RLS tests pass |
+| **P2: Better Auth & M1 UI/Routes (Next)** | Install `better-auth`, extend `auth.*` tables (`sessions`, `accounts`, `verifications`), port `/api/v1/me*` HTTP routes, `(auth)/*` frontend, and `app-shell.tsx` | P1 | End-to-end session login/logout, `provision_new_user` hook, and Playwright auth smoke tests pass |
 | **P3: Storage & SSE Abstraction** | Add S3/MinIO presigner (`src/lib/storage/`) and PG `LISTEN/NOTIFY` SSE helper (`src/lib/realtime/`) | P1 | Signed upload & SSE stream integration tests pass |
 | **P4: Continue M2–M5** | Execute M2 (Curriculum & GitHub Seed), M3 (Submissions & Gamification), M4 (Admin & Competitions), M5 (Notifications & Cron Worker) | P2, P3 | M2–M5 acceptance gates & First Blood 200-concurrency test |
 
@@ -20,8 +20,11 @@
 
 ## 3. Rollback Strategy
 
+- **Migration Rollback (`node-pg-migrate`)**:
+  - Roll back the latest migration: `npm run db:migrate:down -- 1` (or `npm run db:migrate:test:down -- 1` for `devquest_test`).
+  - Roll back all P1 migrations cleanly: `npm run db:migrate:down -- 3` (or `npm run db:migrate:down -- all`).
 - **Existing Supabase Sydney Project**: Retained untouched (`ap-southeast-2`)—zero destructive actions taken.
-- **Git Branch Isolation**: All M0 baseline remains intact on `main`; Supabase M1 draft remains preserved on `feat/m1-auth-rbac-db-core` stash.
+- **Git Branch Isolation**: All M0 baseline remains intact on `main`; Supabase M1 draft remains preserved on `feat/m1-auth-rbac-db-core` (`stash@{0}`).
 
 ## 4. Unresolved Decisions Before Implementation (P1)
 
@@ -30,4 +33,4 @@
 
 ## 5. Readiness Verdict
 
-**READY FOR P1 (SELF-HOSTED FOUNDATION & M1 PORT)** upon approval of this Phase 0 migration architecture and the 2 operational decisions above.
+**P1 COMPLETE — READY FOR P2 (BETTER AUTH & M1 ROUTES/UI)**. P1 local PostgreSQL 17, `pg`/`node-pg-migrate`, M1 core schema & RLS, `src/lib/db/`, and `src/modules/iam/` are implemented and verified against `devquest_test`.

@@ -12,13 +12,18 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "validate:openapi": "node scripts/validate-openapi.mjs"
+    "validate:openapi": "node scripts/validate-openapi.mjs",
+    "db:migrate": "node-pg-migrate up -d MIGRATOR_DATABASE_URL -m db/migrations --migration-file-language sql",
+    "db:migrate:down": "node-pg-migrate down -d MIGRATOR_DATABASE_URL -m db/migrations --migration-file-language sql",
+    "db:migrate:test": "node-pg-migrate up -d TEST_MIGRATOR_DATABASE_URL -m db/migrations --migration-file-language sql",
+    "db:migrate:test:down": "node-pg-migrate down -d TEST_MIGRATOR_DATABASE_URL -m db/migrations --migration-file-language sql"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.49.4",
     "lucide-react": "^0.487.0",
     "next": "^15.3.1",
+    "pg": "^8.23.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "zod": "^4.6.7"
@@ -28,10 +33,12 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
+    "@playwright/test": "^1.52.0",
     "@tailwindcss/postcss": "^4.1.4",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
     "@types/node": "^22.14.1",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
@@ -39,7 +46,7 @@
     "eslint-config-next": "^15.3.1",
     "js-yaml": "^4.1.0",
     "jsdom": "^26.1.0",
-    "@playwright/test": "^1.52.0",
+    "node-pg-migrate": "^9.0.0",
     "prettier": "^3.5.3",
     "tailwindcss": "^4.1.4",
     "typescript": "^5.8.3",

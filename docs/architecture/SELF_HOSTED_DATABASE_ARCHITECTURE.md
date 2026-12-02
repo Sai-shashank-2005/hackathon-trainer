@@ -1,6 +1,6 @@
 # DEVQUEST — Self-Hosted PostgreSQL Database Architecture
 
-> **Status**: Phase 0 Migration Architecture (no application code or migrations modified yet).  
+> **Status**: P1 Foundation Implemented (`docker-compose.yml`, `db/init/`, `db/migrations/`, `src/lib/db/`, `src/modules/iam/`).  
 > **Preserves**: All 31 normalized tables in [DATABASE_DESIGN.md](../DATABASE_DESIGN.md), 6-role RBAC, immutable `xp_ledger`, atomic `challenge_winners` First Blood, and `task_versions`.
 
 ---
@@ -50,3 +50,7 @@ sequenceDiagram
 
 - **Fail-Closed Guarantee**: If `withUserContext` is bypassed, `app.current_user_id()` returns `NULL` and RLS denies all `app_user` row access.
 - **Connection Pool Safety**: Because `set_config(..., true)` is transaction-scoped (`SET LOCAL`), pooled connections never leak a previous user's identity on `COMMIT` or `ROLLBACK`.
+- **Implemented Modules (P1)**:
+  - `db/init/01-init-databases-and-roles.sql`: Idempotent bootstrap for `devquest_dev`, `devquest_test`, `app_migrator`, `app_user` (`NOBYPASSRLS`), and `auth_service`.
+  - `db/migrations/1733140001000_p1_schemas_and_app_helpers.sql`, `1733140002000_p1_m1_core_identity_rbac.sql`, `1733140003000_p1_rls_policies_and_provisioning.sql`.
+  - `src/lib/db/`: `env.ts` (`getDbConfig`), `pool.ts` (`getDbPool`, `closeDbPool`, `checkDbHealth`), `context.ts` (`withUserContext`, `withEmptyContext`).

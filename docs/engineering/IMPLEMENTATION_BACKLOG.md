@@ -21,11 +21,14 @@ Converts [IMPLEMENTATION_ROADMAP.md](../IMPLEMENTATION_ROADMAP.md) into small, v
 ## Milestone M1: Identity, Auth, RBAC & Database Core
 - **Objective**: Stand up self-hosted PostgreSQL 17 schema core (`auth.*`, `app.*`, `public.*`), `app_migrator`/`auth_service`/`app_user` roles, transaction-scoped `SET LOCAL` RLS helpers, Better Auth flows, and `/api/v1/me`.
 - **Dependencies**: `M0`.
-- **Sequential**: `M1.1` SQL migrations (`profiles`, `user_roles`, `cohorts`, `cohort_members`, `admin_audit_logs`, `is_active_user()`, `has_role()`, `manages_domain()`, signup trigger).
-- **Parallelizable**:
-  - `M1.2` (Backend): `src/modules/iam/` + `GET/PATCH /api/v1/me`, `PATCH /me/notification-preferences`, Next.js auth middleware.
+- **P1 Completed (Self-Hosted PostgreSQL Foundation & M1 Backend Port)**:
+  - Docker Compose (`postgres:17-alpine`, `devquest_dev`, `devquest_test`) + `db/init/01-init-databases-and-roles.sql`.
+  - `node-pg-migrate` SQL migrations (`1733140001000`–`1733140003000`): `app.current_user_id()`, `app.is_active_user()`, `app.has_role()`, `auth.users`, `profiles`, `user_roles`, `cohorts`, `cohort_members`, `notification_preferences`, `admin_audit_logs`, `provision_new_user()`, `record_audit_log()`.
+  - `src/lib/db/` (`getDbPool`, `withUserContext`, `withEmptyContext`, `checkDbHealth`) and `src/modules/iam/` (`requireActiveUser`, `requireRole`, `getMeContext`, `updateMyProfile`, `updateMyNotificationPreferences`).
+  - `tests/unit/iam.test.ts` and `tests/integration/p1-postgres-rls.test.ts` passing against `devquest_test`.
+- **P2 Remaining**:
+  - `M1.2` (Auth & Routes): `better-auth` (`auth.sessions`, `auth.accounts`, `auth.verifications`, `provision_new_user` hook), `GET/PATCH /api/v1/me`, `PATCH /api/v1/me/notification-preferences`, Next.js auth middleware.
   - `M1.3` (Frontend): `/login`, `/register`, `/invite`, `/forgot-password`, `/account-status`, and `AppShell` (role-aware sidebar).
-- **Security & Tests**: RLS positive/negative integration tests for all 6 roles + suspended account rejection (`403 ACCOUNT_INACTIVE`).
 - **Acceptance Criteria**: Users authenticate via Email/GitHub OAuth, suspended users are blocked, and RBAC guards pass 100%.
 
 ---

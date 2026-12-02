@@ -85,7 +85,8 @@ GRANT EXECUTE ON FUNCTION app.has_role(public.app_role) TO app_user;
    - `public.provision_new_user()` (`SECURITY DEFINER`, `SET search_path = public, auth, pg_temp`) always assigns `'student'` and ignores any client metadata.
 3. **Append-Only Audit Logs**:
    - `REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.admin_audit_logs FROM app_user;`
-   - `BEFORE UPDATE OR DELETE` trigger (`prevent_audit_log_mutation()`) raises an exception even for privileged roles.
-   - Server inserts audit rows via `public.record_audit_log(...)` (`SECURITY DEFINER`).
+   - `BEFORE UPDATE OR DELETE` trigger (`prevent_audit_log_mutation()`) raises an exception even for privileged roles; `actor_id` is stored as an immutable UUID without `ON DELETE SET NULL` so user cleanup never conflicts with append-only enforcement.
+   - Server inserts audit rows via `public.record_audit_log(...)` (`SECURITY DEFINER` owned by `app_migrator`).
 4. **Immutable XP Ledger & Atomic First Blood**:
    - `xp_ledger`, `challenge_winners`, `user_stats`, and `user_domain_stats` grant `SELECT` only to `app_user`; all mutations execute inside `evaluate_submission()` (`SECURITY DEFINER`).
+5. **P1 Verification**: Verified by `tests/integration/p1-postgres-rls.test.ts` against `devquest_test` (`app_user` `NOBYPASSRLS`, fail-closed `withEmptyContext`, pooled rollback isolation, concurrent `withUserContext` isolation, 6-role RBAC escalation prevention, column-level `profiles` protection, and append-only `admin_audit_logs`).
