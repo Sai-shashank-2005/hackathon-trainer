@@ -1,0 +1,1218 @@
+openapi: 3.1.0
+info:
+  title: DEVQUEST Platform API
+  version: 1.0.0
+  description: >
+    REST API for DEVQUEST, a gamified engineering and hackathon training platform.
+    Simple personal reads and Realtime subscriptions may use Supabase PostgREST with RLS directly;
+    complex mutations, unlock-gated reads, and admin workflows use /api/v1.
+servers:
+  - url: /api/v1
+    description: Next.js App Router API v1
+security:
+  - bearerAuth: []
+  - cookieAuth: []
+
+tags:
+  - name: Identity
+  - name: Students & Cohorts
+  - name: Domains & Levels
+  - name: Content & Resources
+  - name: Tasks & Progress
+  - name: Submissions & Reviews
+  - name: Gamification & Leaderboards
+  - name: Competitions
+  - name: Notifications
+  - name: Admin & Analytics
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sb-access-token
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    LimitParam:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+
+  schemas:
+    AppRole:
+      type: string
+      enum: [student, evaluator, domain_manager, event_manager, training_admin, super_admin]
+    AccountStatus:
+      type: string
+      enum: [invited, active, suspended, deactivated]
+    PublishStatus:
+      type: string
+      enum: [draft, published, coming_soon, archived]
+    TaskType:
+      type: string
+      enum: [reading, quiz, github_task, code_challenge, project, interactive_game, timed_challenge]
+    SubmissionFormat:
+      type: string
+      enum: [none, github_url, file_upload, text, quiz_answers, url_and_notes]
+    SubmissionStatus:
+      type: string
+      enum: [pending, under_review, approved, rejected, superseded]
+
+    PaginationMeta:
+      type: object
+      required: [page, limit, total, has_more]
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        has_more: { type: boolean }
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, request_id]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            request_id: { type: string }
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: { type: string }
+                  issue: { type: string }
+
+    Profile:
+      type: object
+      required: [id, email, status]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        username: { type: [string, "null"] }
+        full_name: { type: [string, "null"] }
+        avatar_url: { type: [string, "null"] }
+        github_handle: { type: [string, "null"] }
+        bio: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/AccountStatus" }
+
+    Domain:
+      type: object
+      required: [id, slug, title, status, sort_order]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        title: { type: string }
+        description: { type: [string, "null"] }
+        cover_image_url: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/PublishStatus" }
+        sort_order: { type: integer }
+
+    Level:
+      type: object
+      required: [id, domain_id, level_number, slug, title, unlock_rule, status]
+      properties:
+        id: { type: string, format: uuid }
+        domain_id: { type: string, format: uuid }
+        level_number: { type: integer }
+        slug: { type: string }
+        title: { type: string }
+        unlock_rule: { type: string, enum: [always_open, previous_level_completed, min_xp] }
+        min_domain_xp: { type: integer }
+        status: { $ref: "#/components/schemas/PublishStatus" }
+
+    Task:
+      type: object
+      required: [id, level_id, slug, title, task_type, evaluation_mode, submission_format, xp_reward, status]
+      properties:
+        id: { type: string, format: uuid }
+        level_id: { type: string, format: uuid }
+        slug: { type: string }
+        title: { type: string }
+        summary: { type: [string, "null"] }
+        task_type: { $ref: "#/components/schemas/TaskType" }
+        evaluation_mode: { type: string, enum: [auto, manual, hybrid] }
+        submission_format: { $ref: "#/components/schemas/SubmissionFormat" }
+        xp_reward: { type: integer, minimum: 0 }
+        first_blood_bonus_xp: { type: integer, minimum: 0 }
+        is_first_blood_eligible: { type: boolean }
+        available_from: { type: [string, "null"], format: date-time }
+        deadline_at: { type: [string, "null"], format: date-time }
+        current_version_id: { type: [string, "null"], format: uuid }
+        status: { $ref: "#/components/schemas/PublishStatus" }
+
+    Submission:
+      type: object
+      required: [id, user_id, task_id, task_version_id, status, attempt_number, submitted_at]
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        task_id: { type: string, format: uuid }
+        task_version_id: { type: string, format: uuid }
+        competition_id: { type: [string, "null"], format: uuid }
+        github_url: { type: [string, "null"], format: uri }
+        submission_text: { type: [string, "null"] }
+        attachment_paths:
+          type: array
+          items: { type: string }
+        status: { $ref: "#/components/schemas/SubmissionStatus" }
+        attempt_number: { type: integer }
+        submitted_at: { type: string, format: date-time }
+        evaluated_at: { type: [string, "null"], format: date-time }
+
+  responses:
+    BadRequest:
+      description: Validation error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Unauthorized:
+      description: Authentication required or invalid token
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Forbidden:
+      description: Insufficient permissions or inactive account
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Conflict:
+      description: State or uniqueness conflict
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+paths:
+  /me:
+    get:
+      tags: [Identity]
+      summary: Get authenticated user profile, roles, managed domains, and stats
+      responses:
+        "200": { description: User session summary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    patch:
+      tags: [Identity]
+      summary: Update own profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                full_name: { type: string, maxLength: 100 }
+                username: { type: string, minLength: 3, maxLength: 32 }
+                github_handle: { type: string, maxLength: 39 }
+                bio: { type: string, maxLength: 500 }
+                avatar_url: { type: string, format: uri }
+      responses:
+        "200": { description: Updated profile }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /me/notification-preferences:
+    patch:
+      tags: [Identity]
+      summary: Update notification preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                in_app_enabled: { type: boolean }
+                domain_published: { type: boolean }
+                task_published: { type: boolean }
+                submission_reviewed: { type: boolean }
+                achievement_unlocked: { type: boolean }
+                competition_updates: { type: boolean }
+                announcements: { type: boolean }
+      responses:
+        "200": { description: Preferences updated }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /me/progress:
+    get:
+      tags: [Tasks & Progress]
+      summary: Get student progress summary across domains and levels
+      parameters:
+        - name: domain_id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Progress summary }
+
+  /me/xp-ledger:
+    get:
+      tags: [Gamification & Leaderboards]
+      summary: Get personal XP transaction history
+      parameters:
+        - name: domain_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200": { description: Paginated XP ledger }
+
+  /admin/students:
+    get:
+      tags: [Students & Cohorts]
+      summary: List and filter students
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/AccountStatus" }
+        - name: cohort_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200": { description: Student list }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Students & Cohorts]
+      summary: Provision a single student account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, full_name]
+              properties:
+                email: { type: string, format: email }
+                full_name: { type: string }
+                username: { type: string }
+                cohort_id: { type: string, format: uuid }
+      responses:
+        "201": { description: Student provisioned }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /admin/students/import:
+    post:
+      tags: [Students & Cohorts]
+      summary: Bulk import students via CSV
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [csv_content]
+              properties:
+                csv_content: { type: string }
+                default_cohort_id: { type: string, format: uuid }
+      responses:
+        "200": { description: Import summary with per-row errors }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /admin/students/{studentId}/status:
+    patch:
+      tags: [Students & Cohorts]
+      summary: Activate, suspend, or deactivate a student account
+      parameters:
+        - name: studentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, reason]
+              properties:
+                status: { $ref: "#/components/schemas/AccountStatus" }
+                reason: { type: string, minLength: 3 }
+      responses:
+        "200": { description: Status updated }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /admin/cohorts:
+    get:
+      tags: [Students & Cohorts]
+      summary: List cohorts
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200": { description: Cohort list }
+    post:
+      tags: [Students & Cohorts]
+      summary: Create cohort
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, slug]
+              properties:
+                name: { type: string }
+                slug: { type: string }
+                description: { type: string }
+                start_date: { type: string, format: date }
+                end_date: { type: string, format: date }
+      responses:
+        "201": { description: Cohort created }
+
+  /admin/cohorts/{cohortId}/members:
+    post:
+      tags: [Students & Cohorts]
+      summary: Add or remove students in a cohort
+      parameters:
+        - name: cohortId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                add_user_ids:
+                  type: array
+                  items: { type: string, format: uuid }
+                remove_user_ids:
+                  type: array
+                  items: { type: string, format: uuid }
+      responses:
+        "200": { description: Cohort membership updated }
+
+  /domains:
+    get:
+      tags: [Domains & Levels]
+      summary: List learning domains
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/PublishStatus" }
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200": { description: Domain list }
+
+  /domains/{slug}:
+    get:
+      tags: [Domains & Levels]
+      summary: Get domain details, levels, unlock state, and summaries
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Domain detail }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /admin/domains:
+    post:
+      tags: [Domains & Levels]
+      summary: Create a new learning domain
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slug, title]
+              properties:
+                slug: { type: string }
+                title: { type: string }
+                description: { type: string }
+                cover_image_url: { type: string, format: uri }
+                status: { $ref: "#/components/schemas/PublishStatus" }
+                sort_order: { type: integer }
+      responses:
+        "201": { description: Domain created }
+
+  /admin/domains/{domainId}:
+    patch:
+      tags: [Domains & Levels]
+      summary: Update, publish, or archive a domain
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                description: { type: string }
+                cover_image_url: { type: string, format: uri }
+                status: { $ref: "#/components/schemas/PublishStatus" }
+                sort_order: { type: integer }
+      responses:
+        "200": { description: Domain updated }
+
+  /admin/domains/{domainId}/levels:
+    post:
+      tags: [Domains & Levels]
+      summary: Create a level within a domain
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [level_number, slug, title, unlock_rule]
+              properties:
+                level_number: { type: integer, minimum: 1 }
+                slug: { type: string }
+                title: { type: string }
+                description: { type: string }
+                unlock_rule: { type: string, enum: [always_open, previous_level_completed, min_xp] }
+                min_domain_xp: { type: integer, minimum: 0 }
+      responses:
+        "201": { description: Level created }
+
+  /admin/domains/{domainId}/managers:
+    put:
+      tags: [Admin & Analytics]
+      summary: Assign domain managers for a domain
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_ids]
+              properties:
+                user_ids:
+                  type: array
+                  items: { type: string, format: uuid }
+      responses:
+        "200": { description: Domain managers updated }
+
+  /admin/levels/{levelId}:
+    patch:
+      tags: [Domains & Levels]
+      summary: Update, publish, or archive a level
+      parameters:
+        - name: levelId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                unlock_rule: { type: string, enum: [always_open, previous_level_completed, min_xp] }
+                min_domain_xp: { type: integer }
+                status: { $ref: "#/components/schemas/PublishStatus" }
+      responses:
+        "200": { description: Level updated }
+
+  /content-cards/{cardId}/read:
+    post:
+      tags: [Content & Resources]
+      summary: Mark content card as read (idempotent)
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Card marked read }
+
+  /admin/levels/{levelId}/content-cards:
+    post:
+      tags: [Content & Resources]
+      summary: Create a content card
+      parameters:
+        - name: levelId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slug, title, body_mdx, card_type]
+              properties:
+                slug: { type: string }
+                title: { type: string }
+                summary: { type: string }
+                body_mdx: { type: string }
+                card_type: { type: string, enum: [explanation, tutorial, reference, video, code_example] }
+                estimated_minutes: { type: integer }
+      responses:
+        "201": { description: Content card created }
+
+  /admin/content-cards/{cardId}:
+    patch:
+      tags: [Content & Resources]
+      summary: Update, publish, or archive a content card
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                body_mdx: { type: string }
+                status: { $ref: "#/components/schemas/PublishStatus" }
+      responses:
+        "200": { description: Content card updated }
+
+  /admin/levels/{levelId}/tasks:
+    post:
+      tags: [Tasks & Progress]
+      summary: Create draft task and initial task version
+      parameters:
+        - name: levelId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slug, title, task_type, evaluation_mode, submission_format, xp_reward, instructions_md]
+              properties:
+                slug: { type: string }
+                title: { type: string }
+                summary: { type: string }
+                task_type: { $ref: "#/components/schemas/TaskType" }
+                evaluation_mode: { type: string, enum: [auto, manual, hybrid] }
+                submission_format: { $ref: "#/components/schemas/SubmissionFormat" }
+                xp_reward: { type: integer, minimum: 0 }
+                first_blood_bonus_xp: { type: integer, minimum: 0 }
+                is_first_blood_eligible: { type: boolean }
+                instructions_md: { type: string }
+                objectives_md: { type: string }
+                completion_criteria_md: { type: string }
+      responses:
+        "201": { description: Task created }
+
+  /tasks/{taskId}:
+    get:
+      tags: [Tasks & Progress]
+      summary: Get task workspace with current version, steps, resources, and progress
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Task workspace detail }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /admin/tasks/{taskId}:
+    patch:
+      tags: [Tasks & Progress]
+      summary: Update task (creates new immutable task_version if published)
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                xp_reward: { type: integer, minimum: 0 }
+                instructions_md: { type: string }
+                deadline_at: { type: [string, "null"], format: date-time }
+      responses:
+        "200": { description: Task updated }
+
+  /admin/tasks/{taskId}/publish:
+    post:
+      tags: [Tasks & Progress]
+      summary: Publish or archive a task
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [published, archived] }
+      responses:
+        "200": { description: Task status updated }
+
+  /admin/tasks/{taskId}/steps:
+    post:
+      tags: [Tasks & Progress]
+      summary: Create or replace subtasks for task version
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [steps]
+              properties:
+                steps:
+                  type: array
+                  items:
+                    type: object
+                    required: [step_number, title]
+                    properties:
+                      step_number: { type: integer, minimum: 1 }
+                      title: { type: string }
+                      instructions_md: { type: string }
+                      is_required: { type: boolean }
+      responses:
+        "201": { description: Steps saved }
+
+  /admin/tasks/{taskId}/resources:
+    post:
+      tags: [Content & Resources]
+      summary: Attach learning resource to a task
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, resource_type, url]
+              properties:
+                title: { type: string }
+                resource_type: { type: string, enum: [doc, video, repo, article, tool] }
+                url: { type: string, format: uri }
+                sort_order: { type: integer }
+      responses:
+        "201": { description: Resource created }
+
+  /tasks/{taskId}/steps/{stepId}/toggle:
+    post:
+      tags: [Tasks & Progress]
+      summary: Toggle subtask completion
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: stepId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [completed]
+              properties:
+                completed: { type: boolean }
+      responses:
+        "200": { description: Step toggled }
+
+  /tasks/{taskId}/submissions:
+    get:
+      tags: [Submissions & Reviews]
+      summary: List caller's submissions for a task
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Submission list }
+    post:
+      tags: [Submissions & Reviews]
+      summary: Submit task evidence (idempotent)
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                github_url: { type: string, format: uri }
+                submission_text: { type: string, maxLength: 10000 }
+                attachment_paths:
+                  type: array
+                  maxItems: 5
+                  items: { type: string }
+                payload: { type: object }
+                competition_id: { type: string, format: uuid }
+      responses:
+        "201": { description: Submission recorded }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /tasks/{taskId}/first-blood:
+    get:
+      tags: [Gamification & Leaderboards]
+      summary: Get First Blood status and winner for task
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: First Blood info }
+
+  /uploads/sign:
+    post:
+      tags: [Submissions & Reviews]
+      summary: Request short-lived signed upload URL for evidence attachment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [task_id, file_name, mime_type, file_size_bytes]
+              properties:
+                task_id: { type: string, format: uuid }
+                file_name: { type: string, maxLength: 255 }
+                mime_type: { type: string, enum: [image/png, image/jpeg, application/pdf, text/plain, application/zip] }
+                file_size_bytes: { type: integer, minimum: 1, maximum: 10485760 }
+      responses:
+        "200": { description: Signed upload URL }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /admin/submissions:
+    get:
+      tags: [Submissions & Reviews]
+      summary: List submission review queue
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/SubmissionStatus" }
+        - name: domain_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: task_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: cohort_id
+          in: query
+          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200": { description: Review queue }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /admin/submissions/{submissionId}/review:
+    post:
+      tags: [Submissions & Reviews]
+      summary: Atomically approve or reject submission, award XP and First Blood
+      parameters:
+        - name: submissionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, feedback_md]
+              properties:
+                decision: { type: string, enum: [approved, rejected, changes_requested] }
+                feedback_md: { type: string, minLength: 1, maxLength: 5000 }
+                rubric_scores: { type: object }
+      responses:
+        "200": { description: Review recorded and XP allocated if approved }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /admin/gamification/xp-adjustments:
+    post:
+      tags: [Gamification & Leaderboards]
+      summary: Issue audited manual XP adjustment
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id, xp_delta, reason]
+              properties:
+                user_id: { type: string, format: uuid }
+                domain_id: { type: string, format: uuid }
+                xp_delta: { type: integer }
+                reason: { type: string, minLength: 5 }
+      responses:
+        "201": { description: XP adjustment recorded }
+
+  /admin/gamification/xp-ledger:
+    get:
+      tags: [Gamification & Leaderboards]
+      summary: Audit XP transactions across students
+      parameters:
+        - name: user_id
+          in: query
+          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200": { description: XP ledger audit list }
+
+  /leaderboards/global:
+    get:
+      tags: [Gamification & Leaderboards]
+      summary: Global XP leaderboard
+      parameters:
+        - name: cohort_id
+          in: query
+          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200": { description: Global leaderboard }
+
+  /leaderboards/weekly:
+    get:
+      tags: [Gamification & Leaderboards]
+      summary: Weekly XP leaderboard
+      parameters:
+        - name: cohort_id
+          in: query
+          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200": { description: Weekly leaderboard }
+
+  /leaderboards/domains/{domainId}:
+    get:
+      tags: [Gamification & Leaderboards]
+      summary: Domain-specific XP leaderboard
+      parameters:
+        - name: domainId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200": { description: Domain leaderboard }
+
+  /achievements:
+    get:
+      tags: [Gamification & Leaderboards]
+      summary: List active achievements and caller unlock status
+      responses:
+        "200": { description: Achievements list }
+
+  /admin/achievements:
+    post:
+      tags: [Gamification & Leaderboards]
+      summary: Create achievement definition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slug, title, description, category, rule_type, rule_config, xp_bonus]
+              properties:
+                slug: { type: string }
+                title: { type: string }
+                description: { type: string }
+                category: { type: string }
+                rule_type: { type: string }
+                rule_config: { type: object }
+                xp_bonus: { type: integer, minimum: 0 }
+      responses:
+        "201": { description: Achievement created }
+
+  /competitions:
+    get:
+      tags: [Competitions]
+      summary: List competitions
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200": { description: Competition list }
+
+  /competitions/{slug}:
+    get:
+      tags: [Competitions]
+      summary: Get competition details, tasks, and standings
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Competition details }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /competitions/{competitionId}/join:
+    post:
+      tags: [Competitions]
+      summary: Join an active or scheduled competition
+      parameters:
+        - name: competitionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Enrolled in competition }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /admin/competitions:
+    post:
+      tags: [Competitions]
+      summary: Create competition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slug, title, starts_at, ends_at, task_ids]
+              properties:
+                slug: { type: string }
+                title: { type: string }
+                description: { type: string }
+                rules_md: { type: string }
+                starts_at: { type: string, format: date-time }
+                ends_at: { type: string, format: date-time }
+                task_ids:
+                  type: array
+                  items: { type: string, format: uuid }
+                reward_config: { type: object }
+      responses:
+        "201": { description: Competition created }
+
+  /admin/competitions/{competitionId}:
+    patch:
+      tags: [Competitions]
+      summary: Update competition schedule, status, or publish results
+      parameters:
+        - name: competitionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                status: { type: string, enum: [draft, scheduled, active, ended, results_published, archived] }
+                starts_at: { type: string, format: date-time }
+                ends_at: { type: string, format: date-time }
+      responses:
+        "200": { description: Competition updated }
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: List caller notifications and unread count
+      parameters:
+        - name: unread_only
+          in: query
+          schema: { type: boolean }
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200": { description: Notification feed }
+
+  /notifications/{notificationId}/read:
+    post:
+      tags: [Notifications]
+      summary: Mark notification as read
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Notification marked read }
+
+  /notifications/read-all:
+    post:
+      tags: [Notifications]
+      summary: Mark all notifications as read
+      responses:
+        "200": { description: All notifications marked read }
+
+  /admin/announcements:
+    post:
+      tags: [Notifications]
+      summary: Publish targeted announcement and fan-out notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, body_md, target_type]
+              properties:
+                title: { type: string }
+                body_md: { type: string }
+                target_type: { type: string, enum: [all, cohort, user] }
+                target_cohort_id: { type: string, format: uuid }
+                target_user_id: { type: string, format: uuid }
+                priority: { type: string, enum: [normal, important, urgent] }
+      responses:
+        "201": { description: Announcement published }
+
+  /admin/users/{userId}/roles:
+    put:
+      tags: [Admin & Analytics]
+      summary: Assign roles to a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [roles]
+              properties:
+                roles:
+                  type: array
+                  items: { $ref: "#/components/schemas/AppRole" }
+      responses:
+        "200": { description: Roles updated }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /admin/audit-logs:
+    get:
+      tags: [Admin & Analytics]
+      summary: Query immutable admin audit logs
+      parameters:
+        - name: actor_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: entity_type
+          in: query
+          schema: { type: string }
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200": { description: Audit logs }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /admin/analytics/overview:
+    get:
+      tags: [Admin & Analytics]
+      summary: Get platform overview KPIs and engagement metrics
+      parameters:
+        - name: window_days
+          in: query
+          schema: { type: integer, enum: [7, 30, 90], default: 7 }
+      responses:
+        "200": { description: Analytics overview }
+        "403": { $ref: "#/components/responses/Forbidden" }

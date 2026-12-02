@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+STAGED_FILES="$(git diff --cached --name-only --diff-filter=ACM)"
+
+if [ -z "$STAGED_FILES" ]; then
+  exit 0
+fi
+
+# 1. Block accidental secret files
+while IFS= read -r file; do
+  [ -z "$file" ] && continue
+  case "$file" in
+    .env|.env.*|*.pem|*.key|id_rsa|id_ed25519)
+      if [ "$file" != ".env.example" ]; then
+        echo "Pre-commit blocked: potential secret file staged -> $file" >&2
+        exit 1
+      fi
+      ;;
+  esac
+done <<< "$STAGED_FILES"
+
+# 2. Block unresolved merge conflict markers in staged text changes
+if git diff --cached --check | grep -q 'conflict marker'; then
+  echo "Pre-commit blocked: unresolved merge conflict markers detected." >&2
+  exit 1
+fi
+
+# 3. Run JS/TS quality gates automatically once package.json exists
+if [ -f "package.json" ]; then
+  if node -e "const p=require('./package.json'); process.exit(p.scripts && p.scripts.typecheck ? 0 : 1)" 2>/dev/null; then
+    npm run typecheck --silent
+  fi
+  if node -e "const p=require('./package.json'); process.exit(p.scripts && p.scripts.lint ? 0 : 1)" 2>/dev/null; then
+    npm run lint --silent
+  fi
+  if node -e "const p=require('./package.json'); process.exit(p.scripts && p.scripts.test ? 0 : 1)" 2>/dev/null; then
+    npm test -- --run
+  fi
+fi
