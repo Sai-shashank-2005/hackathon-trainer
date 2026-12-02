@@ -27,3 +27,15 @@
 - **Monitoring & Alerting**:
   - Structured JSON logs (`src/lib/logger.ts`) with Docker `json-file` log rotation.
   - Lightweight error tracking + uptime probe on `/api/v1/domains` alerting on `5xx` spikes or >1s latency.
+
+## 4. Local Docker Compose & Database Operations (P1)
+
+- **Start local PostgreSQL 17**: `docker compose up -d --wait` (starts `devquest-postgres` with `devquest_dev` and `devquest_test` on `127.0.0.1:5432`).
+- **Stop (preserving data volume)**: `docker compose down`
+- **Reset volume & re-run `db/init/` bootstrap**: `docker compose down -v && docker compose up -d --wait`
+- **Run migrations**:
+  - Dev: `npm run db:migrate` (rollback: `npm run db:migrate:down -- 1` or `3`)
+  - Test: `npm run db:migrate:test` (rollback: `npm run db:migrate:test:down -- 1` or `3`)
+- **Local backup / restore**:
+  - Backup: `docker exec devquest-postgres pg_dump -U postgres -Fc devquest_dev > devquest_dev.dump`
+  - Restore: `docker exec -i devquest-postgres pg_restore -U postgres -d devquest_dev --clean --if-exists < devquest_dev.dump`

@@ -44,9 +44,23 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   test-and-build:
-    name: Unit Tests & Production Build
+    name: Unit, Integration Tests & Production Build
     runs-on: ubuntu-latest
     needs: [quality]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: devquest_local_pg
+          POSTGRES_DB: devquest_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d devquest_dev"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -54,9 +68,21 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      - name: Bootstrap test database and roles
+        env:
+          PGPASSWORD: devquest_local_pg
+        run: psql -h 127.0.0.1 -U postgres -d devquest_dev -f db/init/01-init-databases-and-roles.sql
+      - name: Apply migrations to isolated test database
+        env:
+          TEST_MIGRATOR_DATABASE_URL: postgres://app_migrator:devquest_migrator_local@127.0.0.1:5432/devquest_test
+        run: npm run db:migrate:test
+      - name: Run unit and PostgreSQL RLS integration tests
+        env:
+          REQUIRE_DB_TESTS: "true"
+          TEST_DATABASE_URL: postgres://app_user:devquest_app_local@127.0.0.1:5432/devquest_test
+          TEST_AUTH_DATABASE_URL: postgres://auth_service:devquest_auth_local@127.0.0.1:5432/devquest_test
+          TEST_MIGRATOR_DATABASE_URL: postgres://app_migrator:devquest_migrator_local@127.0.0.1:5432/devquest_test
+        run: npm test
       - run: npm run build
         env:
           NEXT_PUBLIC_APP_URL: http://localhost:3000
-          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
