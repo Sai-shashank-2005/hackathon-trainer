@@ -1,0 +1,9 @@
+# Keep GitNexus focused on application source rather than installed skill bundles
+.agents/
+node_modules/
+.next/
+coverage/
+playwright-report/
+test-results/
+dist/
+build/

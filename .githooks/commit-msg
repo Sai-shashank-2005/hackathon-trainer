@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MSG_FILE="${1:-}"
+if [ -z "$MSG_FILE" ] || [ ! -f "$MSG_FILE" ]; then
+  echo "commit-msg hook error: commit message file missing." >&2
+  exit 1
+fi
+
+FIRST_LINE="$(grep -v '^#' "$MSG_FILE" | head -n 1 | tr -d '\r')"
+
+if [ -z "$FIRST_LINE" ]; then
+  echo "Commit aborted: empty commit message." >&2
+  exit 1
+fi
+
+# Allow Merge/Revert auto-generated titles and Conventional Commits
+PATTERN='^(Merge |Revert "|(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._-]+\))?!?: .{1,72})$'
+
+if ! printf '%s\n' "$FIRST_LINE" | grep -Eq "$PATTERN"; then
+  echo "Commit aborted: subject must follow Conventional Commits (<=72 chars)." >&2
+  echo "  Expected: <type>(<scope>): <subject>" >&2
+  echo "  Types:    feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert" >&2
+  echo "  Got:      $FIRST_LINE" >&2
+  exit 1
+fi
