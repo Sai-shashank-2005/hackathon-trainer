@@ -16,6 +16,8 @@ import {
   type AuthInstance,
 } from "@/lib/auth";
 import { closeDbPool, withUserContext } from "@/lib/db";
+import { listAdminCurriculum } from "@/modules/admin";
+import { requireActiveUser } from "@/modules/iam";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const REQUIRE_DB_TESTS = process.env.REQUIRE_DB_TESTS === "true";
@@ -291,6 +293,16 @@ describeIfDb("M2 Curriculum, Unlocking, Progress & Domain Manager RLS Integratio
     );
     expect(crossDomainUpdate.rowCount).toBe(0);
 
-    expect(studentId).toBeTruthy();
+    // Admin curriculum loader respects domain_manager scoping and blocks students
+    const studentCtx = await requireActiveUser(studentId, appPool);
+    await expect(listAdminCurriculum(studentCtx, appPool)).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+
+    const dmCtx = await requireActiveUser(dmId, appPool);
+    const dmCurriculum = await listAdminCurriculum(dmCtx, appPool);
+    expect(dmCurriculum.domains.map((d) => d.slug)).toEqual(["github"]);
+    expect(dmCurriculum.domains[0]!.levels.length).toBeGreaterThanOrEqual(1);
+    expect(dmCurriculum.assignableManagers).toEqual([]);
   });
 });

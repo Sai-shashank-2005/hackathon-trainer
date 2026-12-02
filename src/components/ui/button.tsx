@@ -26,6 +26,18 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
   lg: "h-11 px-5 text-base rounded-[8px]",
 };
 
+export function buttonClassName({
+  variant = "primary",
+  size = "md",
+  className = "",
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
+} = {}): string {
+  return `inline-flex items-center justify-center gap-2 font-medium transition-colors duration-150 motion-reduce:transition-none disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim();
+}
+
 /**
  * Accessible button primitive adhering to DEVQUEST WCAG 2.2 AA tokens.
  */
@@ -48,7 +60,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={isDisabled}
         aria-busy={loading || undefined}
-        className={`inline-flex items-center justify-center gap-2 font-medium transition-colors duration-150 motion-reduce:transition-none disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
+        className={buttonClassName({ variant, size, className })}
         {...props}
       >
         {loading && (

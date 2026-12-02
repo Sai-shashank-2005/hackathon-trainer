@@ -15,7 +15,12 @@ const PREF_ITEMS: Array<{
   label: string;
   description: string;
 }> = [
-  { key: "email_digest", label: "Daily announcement email", description: "Email me a daily summary of announcements. Off by default; delivered after midnight UTC." },
+  {
+    key: "email_digest",
+    label: "Daily announcement email",
+    description:
+      "Email me a daily summary of announcements. Off by default; delivered after midnight UTC.",
+  },
   {
     key: "in_app_enabled",
     label: "In-app notifications",

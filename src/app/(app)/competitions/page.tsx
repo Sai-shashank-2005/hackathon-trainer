@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Calendar, Users } from "lucide-react";
-import { Badge, Button, Card, EmptyState } from "@/components/ui";
+import { Badge, buttonClassName, Card, EmptyState } from "@/components/ui";
 import { requireAuthenticatedUser } from "@/lib/auth";
 import { listCompetitions } from "@/modules/competitions";
 
@@ -62,10 +62,11 @@ export default async function CompetitionsPage() {
                     <Users className="h-3.5 w-3.5" aria-hidden="true" />
                     {c.participant_count} participants
                   </span>
-                  <Link href={`/competitions/${c.slug}`}>
-                    <Button size="sm" variant="primary">
-                      View competition
-                    </Button>
+                  <Link
+                    href={`/competitions/${c.slug}`}
+                    className={buttonClassName({ size: "sm", variant: "primary" })}
+                  >
+                    View competition
                   </Link>
                 </div>
               </Card>

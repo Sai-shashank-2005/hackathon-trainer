@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { Lock, ArrowRight } from "lucide-react";
-import { Badge, Button, Card, EmptyState, ProgressBar } from "@/components/ui";
+import { Badge, Button, buttonClassName, Card, EmptyState, ProgressBar } from "@/components/ui";
 import { requireAuthenticatedUser } from "@/lib/auth";
 import { listDomains } from "@/modules/domains";
 
@@ -64,12 +63,13 @@ export default async function DomainsCataloguePage() {
                   )}
 
                   {isPublished ? (
-                    <Link href={`/domains/${domain.slug}`}>
-                      <Button variant="primary" className="w-full">
-                        <span>Explore domain</span>
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                    </Link>
+                    <a
+                      href={`/domains/${domain.slug}`}
+                      className={buttonClassName({ variant: "primary", className: "w-full" })}
+                    >
+                      <span>Explore domain</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </a>
                   ) : (
                     <Button variant="secondary" disabled className="w-full">
                       <Lock className="h-4 w-4" aria-hidden="true" />

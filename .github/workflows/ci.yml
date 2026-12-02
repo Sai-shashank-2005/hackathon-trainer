@@ -71,17 +71,30 @@ jobs:
       - name: Bootstrap test database and roles
         env:
           PGPASSWORD: devquest_local_pg
-        run: psql -h 127.0.0.1 -U postgres -d devquest_dev -f db/init/01-init-databases-and-roles.sql
-      - name: Apply migrations to isolated test database
+        run: |
+          psql -h 127.0.0.1 -U postgres -d devquest_dev -f db/init/01-init-databases-and-roles.sql
+          psql -h 127.0.0.1 -U postgres -d postgres -f db/init/02-worker.sql
+      - name: Apply migrations and seed isolated test database
         env:
           TEST_MIGRATOR_DATABASE_URL: postgres://app_migrator:devquest_migrator_local@127.0.0.1:5432/devquest_test
-        run: npm run db:migrate:test
+          MIGRATOR_DATABASE_URL: postgres://app_migrator:devquest_migrator_local@127.0.0.1:5432/devquest_test
+        run: |
+          npm run db:migrate:test
+          npm run db:seed
       - name: Run unit and PostgreSQL RLS integration tests
         env:
           REQUIRE_DB_TESTS: "true"
           TEST_DATABASE_URL: postgres://app_user:devquest_app_local@127.0.0.1:5432/devquest_test
           TEST_AUTH_DATABASE_URL: postgres://auth_service:devquest_auth_local@127.0.0.1:5432/devquest_test
           TEST_MIGRATOR_DATABASE_URL: postgres://app_migrator:devquest_migrator_local@127.0.0.1:5432/devquest_test
+          AUTH_SECRET: ci-test-secret-at-least-32-bytes-long-1234
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          S3_ENDPOINT: http://127.0.0.1:9000
+          S3_REGION: us-east-1
+          S3_ACCESS_KEY: devquest_minio_local
+          S3_SECRET_KEY: devquest_minio_secret_local
+          S3_BUCKET_EVIDENCE: submission-evidence
+          S3_BUCKET_ASSETS: domain-assets
         run: npm test
       - run: npm run build
         env:

@@ -715,3 +715,284 @@ export async function addTaskResource(
     pool
   );
 }
+
+export interface AdminCurriculumStep {
+  id: string;
+  step_number: number;
+  title: string;
+  instructions_md: string | null;
+  is_required: boolean;
+}
+
+export interface AdminCurriculumResource {
+  id: string;
+  title: string;
+  resource_type: "doc" | "video" | "repo" | "article" | "tool";
+  url: string;
+  sort_order: number;
+}
+
+export interface AdminCurriculumTask {
+  id: string;
+  level_id: string;
+  slug: string;
+  title: string;
+  summary: string | null;
+  task_type: string;
+  evaluation_mode: string;
+  submission_format: string;
+  xp_reward: number;
+  first_blood_bonus_xp: number;
+  is_first_blood_eligible: boolean;
+  status: "draft" | "published" | "coming_soon" | "archived";
+  current_version_id: string | null;
+  version_number: number;
+  instructions_md: string;
+  steps: AdminCurriculumStep[];
+  resources: AdminCurriculumResource[];
+}
+
+export interface AdminCurriculumCard {
+  id: string;
+  level_id: string;
+  slug: string;
+  title: string;
+  summary: string | null;
+  body_mdx: string;
+  card_type: string;
+  estimated_minutes: number;
+  status: "draft" | "published" | "coming_soon" | "archived";
+}
+
+export interface AdminCurriculumLevel {
+  id: string;
+  domain_id: string;
+  level_number: number;
+  slug: string;
+  title: string;
+  description: string | null;
+  unlock_rule: "always_open" | "previous_level_completed" | "min_xp";
+  min_domain_xp: number;
+  status: "draft" | "published" | "coming_soon" | "archived";
+  cards: AdminCurriculumCard[];
+  tasks: AdminCurriculumTask[];
+}
+
+export interface AdminCurriculumDomain {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  cover_image_url: string | null;
+  status: "draft" | "published" | "coming_soon" | "archived";
+  is_onboarding: boolean;
+  sort_order: number;
+  manager_ids: string[];
+  levels: AdminCurriculumLevel[];
+}
+
+export interface AdminAssignableManager {
+  id: string;
+  email: string;
+  full_name: string | null;
+}
+
+/**
+ * Loads all domains manageable by the caller (including draft/archived levels, cards, and tasks)
+ * for the Admin Curriculum Authoring studio.
+ */
+export async function listAdminCurriculum(
+  ctx: ActiveUserContext,
+  pool?: Pool
+): Promise<{ domains: AdminCurriculumDomain[]; assignableManagers: AdminAssignableManager[] }> {
+  requireRole(ctx, ["domain_manager", "training_admin", "super_admin"]);
+  const isFullAdmin = ctx.roles.includes("training_admin") || ctx.roles.includes("super_admin");
+
+  return withUserContext(
+    ctx.userId,
+    async (client) => {
+      const domRes = await client.query<{
+        id: string;
+        slug: string;
+        title: string;
+        description: string | null;
+        cover_image_url: string | null;
+        status: AdminCurriculumDomain["status"];
+        is_onboarding: boolean;
+        sort_order: number;
+      }>(
+        `SELECT id, slug, title, description, cover_image_url, status, is_onboarding, sort_order
+         FROM public.domains
+         WHERE app.manages_domain(id)
+         ORDER BY sort_order ASC, created_at ASC`
+      );
+
+      const domains = domRes.rows;
+      const domainIds = domains.map((d) => d.id);
+
+      const assignableManagers = isFullAdmin
+        ? (
+            await client.query<AdminAssignableManager>(
+              `SELECT DISTINCT p.id, p.email, p.full_name
+               FROM public.profiles p
+               JOIN public.user_roles ur ON ur.user_id = p.id
+               WHERE p.status = 'active'
+                 AND ur.role IN ('domain_manager', 'training_admin', 'super_admin')
+               ORDER BY p.full_name NULLS LAST, p.email ASC`
+            )
+          ).rows
+        : [];
+
+      if (domainIds.length === 0) {
+        return { domains: [], assignableManagers };
+      }
+
+      const [mgrRes, lvlRes] = await Promise.all([
+        client.query<{ domain_id: string; user_id: string }>(
+          `SELECT domain_id, user_id
+           FROM public.domain_managers
+           WHERE domain_id = ANY($1::uuid[])`,
+          [domainIds]
+        ),
+        client.query<Omit<AdminCurriculumLevel, "cards" | "tasks">>(
+          `SELECT id, domain_id, level_number, slug, title, description, unlock_rule, min_domain_xp, status
+           FROM public.levels
+           WHERE domain_id = ANY($1::uuid[])
+           ORDER BY level_number ASC`,
+          [domainIds]
+        ),
+      ]);
+
+      const levelIds = lvlRes.rows.map((l) => l.id);
+      const [cardsRes, tasksRes] =
+        levelIds.length === 0
+          ? [{ rows: [] as AdminCurriculumCard[] }, { rows: [] }]
+          : await Promise.all([
+              client.query<AdminCurriculumCard>(
+                `SELECT id, level_id, slug, title, summary, body_mdx, card_type, estimated_minutes, status
+                 FROM public.content_cards
+                 WHERE level_id = ANY($1::uuid[])
+                 ORDER BY sort_order ASC, created_at ASC`,
+                [levelIds]
+              ),
+              client.query<
+                Omit<AdminCurriculumTask, "steps" | "resources"> & {
+                  version_number: number | null;
+                  instructions_md: string | null;
+                }
+              >(
+                `SELECT t.id, t.level_id, t.slug, t.title, t.summary, t.task_type, t.evaluation_mode,
+                        t.submission_format, t.xp_reward, t.first_blood_bonus_xp, t.is_first_blood_eligible,
+                        t.status, t.current_version_id,
+                        COALESCE(tv.version_number, 1) AS version_number,
+                        COALESCE(tv.instructions_md, '') AS instructions_md
+                 FROM public.tasks t
+                 LEFT JOIN public.task_versions tv ON tv.id = t.current_version_id
+                 WHERE t.level_id = ANY($1::uuid[])
+                 ORDER BY t.sort_order ASC, t.created_at ASC`,
+                [levelIds]
+              ),
+            ]);
+
+      const versionIds = tasksRes.rows
+        .map((t) => t.current_version_id)
+        .filter((id): id is string => Boolean(id));
+      const taskIds = tasksRes.rows.map((t) => t.id);
+
+      const [stepsRes, resourcesRes] = await Promise.all([
+        versionIds.length === 0
+          ? { rows: [] as Array<AdminCurriculumStep & { task_version_id: string }> }
+          : client.query<AdminCurriculumStep & { task_version_id: string }>(
+              `SELECT id, task_version_id, step_number, title, instructions_md, is_required
+               FROM public.task_steps
+               WHERE task_version_id = ANY($1::uuid[])
+               ORDER BY step_number ASC`,
+              [versionIds]
+            ),
+        taskIds.length === 0
+          ? { rows: [] as Array<AdminCurriculumResource & { task_id: string }> }
+          : client.query<AdminCurriculumResource & { task_id: string }>(
+              `SELECT id, task_id, title, resource_type, url, sort_order
+               FROM public.task_resources
+               WHERE task_id = ANY($1::uuid[])
+               ORDER BY sort_order ASC, created_at ASC`,
+              [taskIds]
+            ),
+      ]);
+
+      const stepsByVersion = new Map<string, AdminCurriculumStep[]>();
+      for (const s of stepsRes.rows) {
+        const list = stepsByVersion.get(s.task_version_id) ?? [];
+        list.push({
+          id: s.id,
+          step_number: s.step_number,
+          title: s.title,
+          instructions_md: s.instructions_md,
+          is_required: s.is_required,
+        });
+        stepsByVersion.set(s.task_version_id, list);
+      }
+
+      const resourcesByTask = new Map<string, AdminCurriculumResource[]>();
+      for (const r of resourcesRes.rows) {
+        const list = resourcesByTask.get(r.task_id) ?? [];
+        list.push({
+          id: r.id,
+          title: r.title,
+          resource_type: r.resource_type,
+          url: r.url,
+          sort_order: r.sort_order,
+        });
+        resourcesByTask.set(r.task_id, list);
+      }
+
+      const cardsByLevel = new Map<string, AdminCurriculumCard[]>();
+      for (const c of cardsRes.rows) {
+        const list = cardsByLevel.get(c.level_id) ?? [];
+        list.push(c);
+        cardsByLevel.set(c.level_id, list);
+      }
+
+      const tasksByLevel = new Map<string, AdminCurriculumTask[]>();
+      for (const t of tasksRes.rows) {
+        const list = tasksByLevel.get(t.level_id) ?? [];
+        list.push({
+          ...t,
+          version_number: Number(t.version_number ?? 1),
+          instructions_md: t.instructions_md ?? "",
+          steps: t.current_version_id ? (stepsByVersion.get(t.current_version_id) ?? []) : [],
+          resources: resourcesByTask.get(t.id) ?? [],
+        });
+        tasksByLevel.set(t.level_id, list);
+      }
+
+      const levelsByDomain = new Map<string, AdminCurriculumLevel[]>();
+      for (const l of lvlRes.rows) {
+        const list = levelsByDomain.get(l.domain_id) ?? [];
+        list.push({
+          ...l,
+          cards: cardsByLevel.get(l.id) ?? [],
+          tasks: tasksByLevel.get(l.id) ?? [],
+        });
+        levelsByDomain.set(l.domain_id, list);
+      }
+
+      const managersByDomain = new Map<string, string[]>();
+      for (const m of mgrRes.rows) {
+        const list = managersByDomain.get(m.domain_id) ?? [];
+        list.push(m.user_id);
+        managersByDomain.set(m.domain_id, list);
+      }
+
+      return {
+        domains: domains.map((d) => ({
+          ...d,
+          manager_ids: managersByDomain.get(d.id) ?? [],
+          levels: levelsByDomain.get(d.id) ?? [],
+        })),
+        assignableManagers,
+      };
+    },
+    pool
+  );
+}

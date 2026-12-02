@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookOpen, CheckCircle2, Lock, Terminal } from "lucide-react";
-import { Badge, Button, Card } from "@/components/ui";
+import { Badge, Button, buttonClassName, Card } from "@/components/ui";
 import { AppError } from "@/lib/api/errors";
 import { requireAuthenticatedUser } from "@/lib/auth";
 import { getDomainDetailBySlug } from "@/modules/domains";
@@ -168,10 +168,11 @@ export default async function DomainDetailPage({ params }: { params: Promise<{ s
                           <Badge variant="first-blood">+{task.first_blood_bonus_xp} FB</Badge>
                         )}
                         {level.unlocked ? (
-                          <Link href={`/tasks/${task.id}`}>
-                            <Button size="sm" variant="primary">
-                              {task.progress_status === "completed" ? "Review" : "Open task"}
-                            </Button>
+                          <Link
+                            href={`/tasks/${task.id}`}
+                            className={buttonClassName({ size: "sm", variant: "primary" })}
+                          >
+                            {task.progress_status === "completed" ? "Review" : "Open task"}
                           </Link>
                         ) : (
                           <Button size="sm" variant="secondary" disabled>
