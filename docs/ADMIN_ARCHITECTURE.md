@@ -28,7 +28,7 @@ A single flat `admin` boolean fails the principle of least privilege (a Domain M
 - Manage cohorts/batches (`cohorts`, `cohort_members`) and inspect individual student progress, XP ledger, and achievements.
 
 ### C. Domain & Level Management (`/admin/domains`)
-- Create, edit, publish (`draft` -> `published` / `coming_soon` -> `archived`) domains; upload cover images to Supabase Storage (`domain-assets` bucket).
+- Create, edit, publish (`draft` -> `published` / `coming_soon` -> `archived`) domains; upload cover images to MinIO/S3 object storage (`domain-assets` bucket).
 - Assign/remove `domain_manager` users per domain.
 - Manage ordered levels and unlocking rules (`always_open`, `previous_level_completed`, `min_xp`).
 

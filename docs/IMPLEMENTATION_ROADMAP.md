@@ -24,6 +24,6 @@
 - Migrate and implement `competitions`, `competition_tasks`, `competition_participants`, and `/competitions` UI.
 
 ## Phase E: Notifications, Edge Cron & Production Readiness (Week 5)
-- Migrate `announcements`, `notifications`, `notification_preferences`; wire selective Supabase Realtime and preference-aware fan-out.
-- Deploy scheduled Supabase Edge Functions (weekly XP reset, competition ending-soon alerts).
+- Migrate `announcements`, `notifications`, `notification_preferences`; wire selective `LISTEN/NOTIFY` SSE and preference-aware fan-out.
+- Deploy `node-cron` background worker jobs (weekly XP reset Monday 00:00 IST, competition ending-soon alerts).
 - Execute full pre-production security audit, load testing (100–200 concurrent users), OpenAPI contract validation, and accessibility (WCAG 2.2 AA) review.

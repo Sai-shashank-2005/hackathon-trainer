@@ -18,7 +18,9 @@ Replaces Supabase Auth (`@supabase/ssr`, `@supabase/supabase-js`) while preservi
 
 - **Database-Backed Sessions (`auth.sessions`)**: Sessions are stored in PostgreSQL rather than stateless long-lived JWTs.
   - **Advantage over Supabase JWTs**: Suspending or deactivating a user in `public.profiles` can immediately `DELETE FROM auth.sessions WHERE user_id = $1`, revoking access on the very next request without waiting for JWT expiry.
-- **Cookie Flags**: `HttpOnly`, `SameSite=Lax`, `Secure` (in production HTTPS), signed with `AUTH_SECRET` (32+ byte random secret).
+- **Cookie Name & Attributes (Implementation Requirement for P2)**:
+  - Better Auth is not yet implemented in application code; P2 **must** configure Better Auth's session cookie name as `better-auth.session_token` (with `cookiePrefix: "better-auth"` and `useSecureCookies: false` on local HTTP / `true` in HTTPS production, or explicit `advanced.cookies.session_token.name: "better-auth.session_token"` so the cookie name remains consistent across environments and matches [openapi.yaml](../openapi.yaml)).
+  - Required attributes: `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` (production HTTPS), signed with `AUTH_SECRET` (32+ byte random secret).
 - **Password Hashing**: `scrypt` / `argon2id` via Better Auth's built-in crypto (zero custom hashing primitives).
 
 ---

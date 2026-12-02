@@ -45,10 +45,10 @@ Modular monolith layout extending the existing `.agents/`, `.githooks/`, `.githu
 │   │   ├── logger.ts            # Structured JSON request/audit logger
 │   │   └── design-tokens.css    # Semantic & brand CSS variables
 │   └── types/                   # Generated Supabase types + API DTOs
-├── supabase/
-│   ├── migrations/              # Ordered SQL migrations + RLS policies + RPC functions
+├── db/
+│   ├── migrations/              # Ordered SQL migrations + RLS policies + RPC functions (node-pg-migrate)
 │   ├── seed.sql                 # 8 domains (github published, 7 coming_soon) + orientation + GitHub curriculum
-│   └── functions/               # Scheduled Edge Functions (weekly-xp-reset, competition-alerts)
+│   └── worker/                  # node-cron background jobs (weekly-xp-reset, competition-alerts)
 ├── tests/
 │   ├── unit/                    # Vitest unit & component tests
 │   ├── integration/             # API Route Handler & Supabase RLS/concurrency tests

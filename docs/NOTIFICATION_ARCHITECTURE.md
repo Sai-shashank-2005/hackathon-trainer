@@ -2,7 +2,7 @@
 
 ## 1. Event-Driven Notification Model
 
-Notifications are persisted in `notifications` and delivered in-app with optional Supabase Realtime push.
+Notifications are persisted in `notifications` and delivered in-app via Server-Sent Events (`GET /api/v1/notifications/stream`) backed by PostgreSQL `LISTEN/NOTIFY`.
 
 | Event (`event_type`) | Trigger Source | Recipients | Preference Key Checked |
 | :--- | :--- | :--- | :--- |
@@ -14,7 +14,7 @@ Notifications are persisted in `notifications` and delivered in-app with optiona
 | `submission_rejected` | Evaluator rejects / requests changes | Submitting student | `submission_reviewed` |
 | `achievement_unlocked` | Achievement awarded in DB transaction | Unlocking student | `achievement_unlocked` |
 | `competition_announced` | Event Manager publishes competition | Active students | `competition_updates` |
-| `competition_ending_soon` | Scheduled Edge Function (24h before `ends_at`) | Enrolled participants | `competition_updates` |
+| `competition_ending_soon` | `node-cron` worker (24h before `ends_at`) | Enrolled participants | `competition_updates` |
 | `announcement` | Admin publishes announcement | `all`, `cohort`, or specific `user` | `announcements` (unless `priority = 'urgent'`) |
 
 ## 2. Anti-Spam & Fan-Out Rules
@@ -26,5 +26,5 @@ Notifications are persisted in `notifications` and delivered in-app with optiona
 ## 3. Selective Realtime & Unread Counts
 
 - **Unread Badge**: Queried via indexed partial index `(user_id, created_at DESC) WHERE is_read = false`.
-- **Realtime Channel**: The browser subscribes **only** to `postgres_changes` on `public.notifications` filtered by `user_id=eq.<auth.uid()>` (protected by RLS on Realtime).
+- **Realtime Stream (SSE)**: The browser connects to `GET /api/v1/notifications/stream`, which listens to PostgreSQL `LISTEN/NOTIFY` events scoped strictly to the authenticated `user_id` (plus polling fallback on `/notifications`).
 - **Competition Standings**: On `/competitions/[slug]`, clients optionally subscribe to `competition_participants:competition_id=eq.<id>` for live score updates.

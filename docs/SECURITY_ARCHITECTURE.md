@@ -1,4 +1,4 @@
-# DEVQUEST — Supabase & Application Security Architecture
+# DEVQUEST — PostgreSQL & Application Security Architecture
 
 > **Target Infrastructure Update**: Updated for self-hosted PostgreSQL + Better Auth ([DATABASE_SECURITY_ARCHITECTURE.md](./architecture/DATABASE_SECURITY_ARCHITECTURE.md), [AUTHENTICATION_ARCHITECTURE.md](./architecture/AUTHENTICATION_ARCHITECTURE.md)).
 
@@ -56,9 +56,9 @@ Legend: `Own` = `user_id = auth.uid()`, `Pub` = `status = 'published'` (or `'com
 
 ## 4. Storage, Secrets, Audit & OWASP Controls
 
-- **Supabase Storage Buckets**:
-  - `submission-evidence` (private): Path `<user_id>/<task_id>/<uuid>-<filename>`. Upload via short-lived signed URLs (`POST /api/v1/uploads/sign`, max 10 MB, MIME allowlist). Reviewers read via short-lived signed download URLs.
+- **Object Storage Buckets (MinIO locally / S3-compatible in production)**:
+  - `submission-evidence` (private): Path `<user_id>/<task_id>/<uuid>-<filename>`. Upload via short-lived presigned URLs (`POST /api/v1/uploads/sign`, max 10 MB, MIME allowlist). Reviewers read via short-lived presigned download URLs.
   - `domain-assets` (public read, `training_admin` / `super_admin` / `domain_manager` write).
-- **Secret Management**: `SUPABASE_SERVICE_ROLE_KEY` is server-only (never prefixed with `NEXT_PUBLIC_`, never imported in Client Components).
+- **Secret Management**: `DATABASE_URL`, `AUTH_DATABASE_URL`, `MIGRATOR_DATABASE_URL`, `AUTH_SECRET`, and `S3_*` credentials are server-only (never prefixed with `NEXT_PUBLIC_`, never imported in Client Components).
 - **Audit Logging**: Every admin mutation (role changes, student status changes, CSV imports, manual XP adjustments, domain/task publish, submission reviews) writes an immutable `admin_audit_logs` record with `actor_id`, `before_state`, `after_state`, `ip_address`, and `request_id`.
-- **OWASP Top 10 Mitigations**: Parameterized SQL/PostgREST queries (A03), server-side `getUser()` + RLS (A01), strict Zod + URL allowlist preventing SSRF/XSS (A03/A10), rate limiting & signed uploads (A04), HSTS/CSP/CSRF checks (A05).
+- **OWASP Top 10 Mitigations**: Parameterized `pg` SQL queries (A03), server-side Better Auth `getSession()` + `SET LOCAL` RLS (A01), strict Zod + URL allowlist preventing SSRF/XSS (A03/A10), rate limiting & presigned uploads (A04), Caddy HSTS/CSP/CSRF checks (A05).

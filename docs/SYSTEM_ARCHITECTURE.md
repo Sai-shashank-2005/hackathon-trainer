@@ -36,7 +36,7 @@ Validated against the initialized repository ([AGENTS.md](../AGENTS.md)):
 | **8. Submission & Evaluation** | Evidence validation, duplicate/deadline checks, auto-grading, manual review queue | `submissions`, `submission_reviews` | Calls Gamification RPC + Progress + Notifications |
 | **9. Gamification** | Immutable XP ledger, atomic First Blood allocation, `user_stats` / `user_domain_stats`, achievements | `xp_ledger`, `challenge_winners`, `user_stats`, `user_domain_stats`, `achievements`, `user_achievements` | Invoked inside evaluation DB transactions |
 | **10. Competitions** | Competition lifecycle, task linking, participant enrollment & scoring | `competitions`, `competition_tasks`, `competition_participants` | Reads Submissions; awards competition XP via Gamification |
-| **11. Notifications** | Targeted announcements, event-driven notification fan-out, read state, preferences | `announcements`, `notifications`, `notification_preferences` | Subscribed via Supabase Realtime |
+| **11. Notifications** | Targeted announcements, event-driven notification fan-out, read state, preferences | `announcements`, `notifications`, `notification_preferences` | Streamed via `LISTEN/NOTIFY` SSE |
 | **12. Administration** | Role grants, audit log persistence, platform config | `admin_audit_logs` | Invoked by all privileged admin mutations |
 | **13. Analytics** | Aggregated KPIs, domain engagement, XP distribution, review throughput | Read-only views / SQL aggregations | Reads across Student, Task, Submission, Gamification |
 
@@ -49,10 +49,10 @@ Validated against the initialized repository ([AGENTS.md](../AGENTS.md)):
 
 ## 4. Performance, Scalability & Load Testing (100–200 Students)
 
-- **Connection Management**: Use Supabase Transaction Pooler (Supavisor) for Next.js server-side connections; avoid long-lived transactions outside short RPCs.
+- **Connection Management**: Use `pg.Pool` (`max: 20` connections) in Next.js with short transaction-scoped `SET LOCAL app.current_user_id` blocks; avoid long-lived transactions outside short RPCs.
 - **Leaderboard Efficiency**: Read from `user_stats` (`total_xp`, `weekly_xp`) and `user_domain_stats` (`domain_xp`) indexed projections rather than scanning `xp_ledger` on every request.
 - **Pagination**: Cursor or keyset/offset pagination (`limit <= 50`) on domains, tasks, submissions, notifications, and audit logs.
-- **Selective Realtime**: Subscribe only to `notifications:user_id=eq.<uid>` and active competition standings; never subscribe globally to `xp_ledger` or `submissions`.
+- **Selective Realtime (SSE)**: Stream `GET /api/v1/notifications/stream` backed by PostgreSQL `LISTEN/NOTIFY` scoped per authenticated `user_id`; never broadcast global `xp_ledger` or `submissions` streams.
 - **Pre-Production Load Tests**:
   1. 200 concurrent students submitting the same First Blood task simultaneously (verify single winner, zero deadlocks, p95 < 300ms).
   2. Leaderboard reads under concurrent XP updates (verify p95 < 100ms).

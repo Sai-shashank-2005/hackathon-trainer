@@ -4,8 +4,8 @@ info:
   version: 1.0.0
   description: >
     REST API for DEVQUEST, a gamified engineering and hackathon training platform.
-    Simple personal reads and Realtime subscriptions may use Supabase PostgREST with RLS directly;
-    complex mutations, unlock-gated reads, and admin workflows use /api/v1.
+    Protected endpoints validate Better Auth DB-backed sessions and execute PostgreSQL
+    queries under transaction-scoped RLS (`SET LOCAL app.current_user_id`).
 servers:
   - url: /api/v1
     description: Next.js App Router API v1
@@ -34,7 +34,7 @@ components:
     cookieAuth:
       type: apiKey
       in: cookie
-      name: sb-access-token
+      name: better-auth.session_token
 
   parameters:
     PageParam:

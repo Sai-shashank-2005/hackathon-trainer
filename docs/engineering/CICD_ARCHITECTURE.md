@@ -29,19 +29,19 @@ flowchart LR
 1. **Formatting & Linting**: `eslint` + `prettier --check` (fast fail, < 30s).
 2. **Type Checking**: `tsc --noEmit` (`strict: true`).
 3. **Unit & Component Tests**: `vitest run tests/unit`.
-4. **Integration & RLS Tests**: `vitest run tests/integration` (against ephemeral local/Supabase Postgres in CI when DB is wired) + Playwright smoke/a11y on critical flows.
+4. **Integration & RLS Tests**: `vitest run tests/integration` (against ephemeral PostgreSQL 17 service container in CI when DB is wired) + Playwright smoke/a11y on critical flows.
 5. **API Contract Validation**: Validate `docs/openapi.yaml` syntax/schema + parity with `/api/v1` routes.
 6. **Dependency & Vulnerability Scanning**: `npm audit --audit-level=high` + Dependabot alerts.
 7. **Secret Scanning**: `gitleaks` (or GitHub native Secret Scanning) on PR diff & repo history.
-8. **Production Build**: `next build` (verifies RSC/Client boundaries, zero `service_role` in client chunks).
+8. **Production Build**: `next build` (verifies RSC/Client boundaries, zero server secrets/`DATABASE_URL` in client chunks).
 9. **Deployment**:
-   - *PRs*: Automatic Vercel Preview Deployment (isolated staging Supabase project).
-   - *`main`*: Production Deployment with **required environment approval gate** for DB migrations (`supabase db push` / CI migration job) before/with app rollout.
+   - *PRs / Staging*: Deploy to isolated Staging Docker Compose stack on VPS.
+   - *`main`*: Production VPS Deployment with **required environment approval gate** for DB migrations (`node-pg-migrate up` as `app_migrator`) before/with container rollout.
 10. **Post-Deployment Smoke Tests**: `GET /api/v1/domains` health/status check + Playwright read-only smoke check on `/login` and `/domains`.
 
 ## 3. Caching, Secrets, Branch Protection & Rollback
 
 - **Build Caching**: `actions/setup-node@v4` with `cache: 'npm'` (or `pnpm`) + `.next/cache` restore/save keyed by `package-lock.json` and source hash.
-- **Environment Variables & Secrets**: Stored in GitHub Environment Secrets (`staging`, `production`) and Vercel Environment Variables—never committed to Git.
+- **Environment Variables & Secrets**: Stored in GitHub Environment Secrets (`staging`, `production`) and VPS `.env.production` (`chmod 600`)—never committed to Git.
 - **Branch Protection (`main`)**: Require PR, >= 1 human approval, conversation resolution, and passing CI status checks (`lint-typecheck`, `test`, `security-scan`, `build`).
-- **Failed Deployment & Rollback**: Failed smoke test halts promotion; instant rollback to previous immutable Vercel deployment (`vercel rollback`) + compensating migration if DB schema was touched.
+- **Failed Deployment & Rollback**: Failed smoke test halts promotion; rollback redeploys the previous tagged Docker image + compensating forward SQL fix if DB schema was touched.

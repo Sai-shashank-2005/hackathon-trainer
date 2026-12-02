@@ -6,11 +6,21 @@ Preserves defense-in-depth PostgreSQL RLS, column-level protection, privilege es
 
 ## 1. Database Roles & Least Privilege
 
-| Postgres Role | Attributes | Purpose |
-| :--- | :--- | :--- |
-| `postgres` | `SUPERUSER` | Emergency admin / backup only; **never** used by application runtime |
-| `app_migrator` | `NOSUPERUSER`, schema owner | Runs `node-pg-migrate` DDL migrations and owns `SECURITY DEFINER` functions |
-| `app_user` | `NOSUPERUSER`, `NOCREATEDB`, `NOBYPASSRLS` | Used by Next.js `pg.Pool` for all user requests; **subject to all RLS policies** |
+| Postgres Role | Attributes & Ownership | Grants & Scope | Prohibited Actions |
+| :--- | :--- | :--- | :--- |
+| `postgres` | `SUPERUSER` | Emergency admin / `pg_dump` backup only | **Never** used by application runtime or auth |
+| `app_migrator` | `NOSUPERUSER`, owns `public.*` & `app.*` | Runs `node-pg-migrate` DDL migrations and owns `SECURITY DEFINER` functions | **Never** used for normal authentication or request-time queries |
+| `auth_service` | `NOSUPERUSER`, `NOCREATEDB`, `NOBYPASSRLS`, owns `auth.*` | Dedicated Better Auth `pg.Pool` role; full `SELECT/INSERT/UPDATE/DELETE` on `auth.*` + `EXECUTE` on `public.provision_new_user(...)` and `SELECT (id, status)` on `public.profiles` for session-status checks | **No** `public.*` DDL, **no** write access to `public.user_roles`, `xp_ledger`, or `admin_audit_logs` |
+| `app_user` | `NOSUPERUSER`, `NOCREATEDB`, `NOBYPASSRLS` | Used by Next.js `pg.Pool` for all user requests inside `withUserContext()`; **subject to all RLS policies** | **No** `auth.*` access, **no** DDL, **no** bypass of RLS |
+
+```sql
+-- Role separation grants (applied in P1/P2 migrations)
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public, app TO app_user;
+GRANT USAGE ON SCHEMA auth TO auth_service;
+GRANT USAGE ON SCHEMA public TO auth_service;
+GRANT EXECUTE ON FUNCTION public.provision_new_user(uuid, text, text, text) TO auth_service;
+```
 
 ---
 

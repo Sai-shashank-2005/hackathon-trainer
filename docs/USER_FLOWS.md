@@ -4,7 +4,7 @@
 
 ```text
 /                         ──▶ Public landing / redirect to /dashboard if authenticated
-/login, /register         ──▶ Supabase Auth (Email + GitHub OAuth, invite activation)
+/login, /register         ──▶ Better Auth (Email + GitHub OAuth, invite activation)
 /dashboard                ──▶ Student home: XP, rank, streak, next task, announcements
 /domains                  ──▶ Domain catalogue (published + coming_soon)
 /domains/[slug]           ──▶ Domain overview, levels, domain XP, prerequisites
@@ -23,7 +23,7 @@
 ## 2. Core Student Journeys
 
 ### Journey A: Onboarding & First Task
-1. Student signs up or accepts CSV-imported invite link -> Supabase Auth creates `auth.users` -> DB trigger creates `profiles`, `user_stats`, `notification_preferences`, and assigns `student` role in `user_roles`.
+1. Student signs up or accepts CSV-imported invite link -> Better Auth creates `auth.users` -> `public.provision_new_user()` creates `profiles`, `user_stats`, `notification_preferences`, and assigns `student` role in `user_roles`.
 2. Student lands on `/dashboard` -> sees `Collaborative Engineering / GitHub` domain highlighted -> clicks into `/domains/github`.
 3. Student reads Level 1 Content Cards (marks read via direct Supabase RLS write) -> opens Task 1.
 4. Student completes subtasks (`step_completions`), submits GitHub repo URL + notes -> `POST /api/v1/tasks/{taskId}/submissions` with `Idempotency-Key`.

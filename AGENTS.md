@@ -6,8 +6,8 @@ Stage: Environment & foundation prepared (do not scaffold app code or DB schemas
 ## 1. Core Stack & Engineering Guardrails
 
 - **Frontend / Full-Stack**: Next.js (App Router, Server Components by default, Client Components only for interactive islands), React 19, TypeScript (`strict: true`, no `any`).
-- **Data & Auth**: Supabase (`@supabase/ssr` for Next.js SSR cookies, Auth, Postgres, Storage) with PostgreSQL Row-Level Security (RLS) enforced on every user/tenant table. Never expose `service_role` keys to client bundles.
-- **Security**: Validate and sanitize all untrusted inputs at boundaries (e.g., Zod schemas in Server Actions / Route Handlers); verify auth via `supabase.auth.getUser()` on the server (never trust client-supplied user IDs or unverified session claims).
+- **Data & Auth**: Self-hosted PostgreSQL 17 (`pg` + `pg.Pool`, `node-pg-migrate`), **Better Auth** (`better-auth`, DB-backed `HttpOnly` sessions), MinIO/S3 presigned storage, and PostgreSQL Row-Level Security (RLS) via transaction-scoped `SET LOCAL app.current_user_id` under unprivileged `app_user` (`NOBYPASSRLS`). Never expose DB credentials, `AUTH_SECRET`, or S3 secrets to client bundles.
+- **Security**: Validate and sanitize all untrusted inputs at boundaries (e.g., Zod schemas in Route Handlers); verify auth via Better Auth `auth.api.getSession()` + `requireActiveUser()` on the server (never trust client-supplied user IDs or unverified session claims).
 - **UI/UX**: Accessible, semantic HTML (WCAG 2.2 AA), composable components, responsive layout, clean typography and spacing.
 - **Testing & Quality**: Vitest for unit/integration tests, Playwright for E2E critical flows, TypeScript typecheck + lint + test gates before commit/PR.
 

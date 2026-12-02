@@ -8,7 +8,7 @@ Converts [IMPLEMENTATION_ROADMAP.md](../IMPLEMENTATION_ROADMAP.md) into small, v
 - **Objective**: Establish Next.js App Router, strict TypeScript, Tailwind design tokens, Vitest/Playwright, and GitHub Actions CI before any feature work.
 - **Dependencies**: Approved Phase 2–5 docs.
 - **Sequential Tasks**:
-  1. `M0.1`: Initialize `package.json` (Next.js, React 19, TS `strict: true`, Tailwind, Zod, `@supabase/ssr`, Vitest, Playwright).
+  1. `M0.1`: Initialize `package.json` (Next.js, React 19, TS `strict: true`, Tailwind, Zod, Vitest, Playwright; M0 baseline completed on `main`).
   2. `M0.2`: Configure `.github/workflows/ci.yml` (lint, typecheck, OpenAPI check, test, build) & branch protection.
 - **Parallelizable Tasks** (after `M0.1`):
   - `M0.3`: Implement `src/lib/design-tokens.css` & core `src/components/ui/*` primitives (`Button`, `Input`, `Modal`, `Badge`, `DataTable`, `ProgressBar`, `Toast`).
@@ -19,7 +19,7 @@ Converts [IMPLEMENTATION_ROADMAP.md](../IMPLEMENTATION_ROADMAP.md) into small, v
 ---
 
 ## Milestone M1: Identity, Auth, RBAC & Database Core
-- **Objective**: Stand up Supabase schema core, RLS helpers, Auth flows, and `/api/v1/me`.
+- **Objective**: Stand up self-hosted PostgreSQL 17 schema core (`auth.*`, `app.*`, `public.*`), `app_migrator`/`auth_service`/`app_user` roles, transaction-scoped `SET LOCAL` RLS helpers, Better Auth flows, and `/api/v1/me`.
 - **Dependencies**: `M0`.
 - **Sequential**: `M1.1` SQL migrations (`profiles`, `user_roles`, `cohorts`, `cohort_members`, `admin_audit_logs`, `is_active_user()`, `has_role()`, `manages_domain()`, signup trigger).
 - **Parallelizable**:
@@ -33,7 +33,7 @@ Converts [IMPLEMENTATION_ROADMAP.md](../IMPLEMENTATION_ROADMAP.md) into small, v
 ## Milestone M2: Dynamic Curriculum, Orientation & GitHub Seed
 - **Objective**: Implement `domains -> levels -> content_cards / tasks -> task_steps` and seed Orientation + 8 domains (`github` published).
 - **Dependencies**: `M1`.
-- **Sequential**: `M2.1` SQL migrations (`domains`, `domain_managers`, `levels`, `content_cards`, `user_content_card_reads`, `tasks`, `task_versions`, `task_steps`, `task_prerequisites` DAG trigger, `task_resources`) + `supabase/seed.sql`.
+- **Sequential**: `M2.1` SQL migrations (`domains`, `domain_managers`, `levels`, `content_cards`, `user_content_card_reads`, `tasks`, `task_versions`, `task_steps`, `task_prerequisites` DAG trigger, `task_resources`) + `db/seed.sql`.
 - **Parallelizable**:
   - `M2.2` (Backend): `domains`, `content`, `tasks`, `progress` modules + `/api/v1/domains*`, `/content-cards/*/read`, `/tasks/*`.
   - `M2.3` (Frontend): `/onboarding` (4-step tour + Practice Task), `/domains`, `/domains/[slug]`, Content Card Reader, `/tasks/[taskId]` workspace.
@@ -67,9 +67,9 @@ Converts [IMPLEMENTATION_ROADMAP.md](../IMPLEMENTATION_ROADMAP.md) into small, v
 ---
 
 ## Milestone M5: Notifications, Edge Cron & Production Readiness
-- **Objective**: Event-driven notifications, Realtime bell, scheduled Edge Functions, load testing, and launch sign-off.
+- **Objective**: Event-driven notifications, `LISTEN/NOTIFY` SSE bell, `node-cron` background worker, load testing, and launch sign-off.
 - **Dependencies**: `M4`.
-- **Sequential**: `M5.1` SQL migrations (`announcements`, `notifications`, `notification_preferences`) + Edge Functions (`weekly-xp-reset`, `competition-ending-soon`).
+- **Sequential**: `M5.1` SQL migrations (`announcements`, `notifications`, `notification_preferences`) + `node-cron` jobs (`weekly-xp-reset` Monday 00:00 IST, `competition-ending-soon`).
 - **Parallelizable**:
   - `M5.2` (Backend/UI): `notifications` module, `/notifications`, `NotificationBell` Realtime subscription, `/admin/announcements`.
   - `M5.3` (QA/Perf): Full Playwright E2E + `@axe-core/playwright` a11y audit + pre-prod load test suite.
