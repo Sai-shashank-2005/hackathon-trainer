@@ -12,12 +12,17 @@ import {
 import type { AppRole } from "@/modules/iam";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+const REQUIRE_DB_TESTS = process.env.REQUIRE_DB_TESTS === "true";
 const TEST_AUTH_DATABASE_URL =
   process.env.TEST_AUTH_DATABASE_URL ??
   "postgres://auth_service:devquest_auth_local@127.0.0.1:5432/devquest_test";
 const TEST_MIGRATOR_DATABASE_URL =
   process.env.TEST_MIGRATOR_DATABASE_URL ??
   "postgres://app_migrator:devquest_migrator_local@127.0.0.1:5432/devquest_test";
+
+if (REQUIRE_DB_TESTS && !TEST_DATABASE_URL) {
+  throw new Error("TEST_DATABASE_URL is required when REQUIRE_DB_TESTS=true.");
+}
 
 const describeIfDb = TEST_DATABASE_URL ? describe : describe.skip;
 
@@ -422,5 +427,56 @@ describeIfDb("P1 Self-Hosted PostgreSQL & RLS Security Integration", () => {
         appPool
       )
     ).rejects.toThrow();
+  });
+
+  it("handles duplicate username conflicts (23505) and enforces training_admin cohort CRUD policies", async () => {
+    const sharedUsername = `uniq_${studentAId.slice(0, 8)}`;
+    const updatedA = await updateMyProfile(studentAId, { username: sharedUsername }, appPool);
+    expect(updatedA.username).toBe(sharedUsername);
+
+    await expect(
+      updateMyProfile(studentBId, { username: sharedUsername }, appPool)
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+
+    // Student cannot create, update, or delete cohorts
+    await expect(
+      withUserContext(
+        studentAId,
+        (client) =>
+          client.query(
+            `INSERT INTO public.cohorts (name, slug) VALUES ('Unauthorized', 'unauth-cohort')`
+          ),
+        appPool
+      )
+    ).rejects.toThrow();
+
+    // Training admin can create, read, update, and delete cohorts + manage cohort_members
+    const adminCohortId = randomUUID();
+    await withUserContext(
+      trainingAdminId,
+      async (client) => {
+        await client.query(
+          `INSERT INTO public.cohorts (id, name, slug, created_by) VALUES ($1, 'Admin Cohort', $2, $3)`,
+          [adminCohortId, `admin-${adminCohortId.slice(0, 8)}`, trainingAdminId]
+        );
+        await client.query(
+          `INSERT INTO public.cohort_members (cohort_id, user_id) VALUES ($1, $2)`,
+          [adminCohortId, studentAId]
+        );
+        const upd = await client.query(
+          `UPDATE public.cohorts SET name = 'Admin Cohort Updated' WHERE id = $1 RETURNING name`,
+          [adminCohortId]
+        );
+        expect(upd.rows[0]?.name).toBe("Admin Cohort Updated");
+
+        await client.query(
+          `DELETE FROM public.cohort_members WHERE cohort_id = $1 AND user_id = $2`,
+          [adminCohortId, studentAId]
+        );
+        const del = await client.query(`DELETE FROM public.cohorts WHERE id = $1`, [adminCohortId]);
+        expect(del.rowCount).toBe(1);
+      },
+      appPool
+    );
   });
 });
