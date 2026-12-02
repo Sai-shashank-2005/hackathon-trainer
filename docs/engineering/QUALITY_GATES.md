@@ -12,7 +12,7 @@ All gates derive from [SECURITY_ARCHITECTURE.md](../SECURITY_ARCHITECTURE.md) an
 | **OpenAPI Parity** | `openapi.yaml` validator script | Valid OpenAPI 3.1.0; matches `/api/v1` catalogue |
 | **Secret Detection** | `.githooks/pre-commit` + `gitleaks` in CI | 0 secrets, `.env` files, or private keys in diff |
 | **Dependency Vulnerabilities** | `npm audit --audit-level=high` | 0 unresolved `high`/`critical` runtime vulnerabilities |
-| **Production Build** | `next build` | Clean build; 0 `SUPABASE_SERVICE_ROLE_KEY` references in client bundles |
+| **Production Build** | `next build` | Clean build; 0 `DATABASE_URL` / `AUTH_SECRET` / S3 secret references in client bundles |
 | **Auth / RLS / Security Tests** | Integration test suite | Verified: `getUser()`, `is_active_user()`, `domain_manager` scoping, zero client writes to `xp_ledger`/`user_stats`/`challenge_winners` |
 
 ## 2. OWASP Top 10 & API Security Verification Checklist

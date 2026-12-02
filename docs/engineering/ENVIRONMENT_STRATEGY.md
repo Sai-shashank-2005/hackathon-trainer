@@ -1,29 +1,29 @@
 # DEVQUEST — Environment Strategy
 
-> No Supabase projects are created or credentials exposed in this planning phase.
+> Updated for self-hosted PostgreSQL + Docker Compose ([INFRASTRUCTURE_DEPLOYMENT.md](../architecture/INFRASTRUCTURE_DEPLOYMENT.md)). No credentials are exposed in this planning phase.
 
 ## 1. Environment Tiers
 
-| Environment | Purpose | Supabase Backend | App Hosting | Data & Seed Policy |
+| Environment | Purpose | Database & Storage | App Hosting | Data & Seed Policy |
 | :--- | :--- | :--- | :--- | :--- |
-| **Local Development** | Feature coding, unit/integration/RLS tests | Local Supabase CLI (`supabase start` in Docker) | `next dev` (`http://localhost:3000`) | Deterministic `supabase/seed.sql` + synthetic test users |
-| **Staging / Preview** | PR verification, QA, evaluator UAT, load tests | Dedicated Staging Supabase Project (isolated from Prod) | Vercel Preview / Staging URL | Synthetic cohort data only (never copy Prod PII) |
-| **Production** | Live 100–200+ students & admins | Dedicated Production Supabase Project | Vercel Production (`https://devquest.<domain>`) | Initialized via migrations + curated `github` & `orientation` seed |
+| **Local Development** | Feature coding, unit/integration/RLS tests | Docker Compose (`postgres:17-alpine` with `devquest_dev` & `devquest_test`, `minio`, `mailpit`) | `next dev` (`http://localhost:3000`) | Deterministic `db/seed.sql` + synthetic test users |
+| **Staging / Preview** | PR verification, QA, evaluator UAT, load tests | Isolated Staging Postgres DB + Staging S3/MinIO bucket | Staging VPS / Docker Compose | Synthetic cohort data only (never copy Prod PII) |
+| **Production** | Live 100–200+ students & admins | Production VPS `postgres:17-alpine` (internal network only) + MinIO/S3 | Production VPS (`Caddy` TLS -> `nextjs` container) | Initialized via `node-pg-migrate` + curated `github` & `orientation` seed |
 
 ## 2. Environment Variable Separation
 
 - **Public (`NEXT_PUBLIC_*` — safe in browser)**:
-  - `NEXT_PUBLIC_SUPABASE_URL`
-  - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
   - `NEXT_PUBLIC_APP_URL`
 - **Server-Only (NEVER `NEXT_PUBLIC_*`, NEVER imported in Client Components)**:
-  - `SUPABASE_SERVICE_ROLE_KEY` (used strictly for admin user provisioning / CSV import)
-  - `DATABASE_URL` (transaction pooler for CI migrations/scripts only)
+  - `DATABASE_URL` (`app_user` runtime pool), `AUTH_DATABASE_URL` (`auth_service` Better Auth pool), `MIGRATOR_DATABASE_URL` (`app_migrator` migrations only)
+  - `AUTH_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`
+  - `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET_EVIDENCE`, `S3_BUCKET_ASSETS`
+  - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`
 - `.env.example` documents variable names with blank/placeholder values; `.env*` files are gitignored and blocked by `.githooks/pre-commit`.
 
 ## 3. Backup, Recovery & Monitoring
 
-- **Database Backups**: Daily automated Supabase backups + Point-in-Time Recovery (PITR) enabled for Production before cohort launch.
+- **Database Backups**: Daily encrypted `pg_dump --format=custom` synced off-site (S3 / Backblaze B2) with 30-day retention and monthly restore drills.
 - **Monitoring & Alerting**:
-  - Structured JSON logs (`src/lib/logger.ts`) shipped to Vercel Logs / Log Drain.
-  - Lightweight error tracking (e.g., Sentry) + uptime probe on `/api/v1/domains` alerting on `5xx` spikes or >1s latency.
+  - Structured JSON logs (`src/lib/logger.ts`) with Docker `json-file` log rotation.
+  - Lightweight error tracking + uptime probe on `/api/v1/domains` alerting on `5xx` spikes or >1s latency.

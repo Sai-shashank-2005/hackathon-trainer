@@ -45,7 +45,7 @@ Domain ──▶ Level ──▶ Content Cards (teach)
 
 ## 4. Student Platform Capabilities
 
-- **Authentication & Onboarding**: Email/password and GitHub OAuth via Supabase Auth; invited/CSV-imported students activate via invite/magic link.
+- **Authentication & Onboarding**: Email/password and GitHub OAuth via Better Auth (PostgreSQL `auth.*`); invited/CSV-imported students activate via time-limited invite/reset link.
 - **Student Dashboard**: Current active domain, next recommended task, XP summary, weekly rank, active streak, recent feedback, and unread notifications.
 - **Domain Catalogue & Details**: Browse `published` and `coming_soon` domains; inspect levels, completion percentage, and domain XP.
 - **Level & Task Progression**: Level unlocking (`always_open`, `previous_level_completed`, or `min_domain_xp`) and task prerequisites (`required` vs `recommended`).

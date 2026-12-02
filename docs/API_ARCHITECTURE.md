@@ -12,11 +12,11 @@ DEVQUEST avoids redundant proxy endpoints by routing each operation to the right
 
 | Operation Category | Execution Layer | Rationale |
 | :--- | :--- | :--- |
-| **Simple student reads** (own `step_completions`, `user_content_card_reads`, `user_achievements`, realtime `notifications`) | **Direct Supabase Client + RLS** | PostgREST + RLS enforces row ownership directly with zero Next.js hop |
+| **Simple student reads** (own `step_completions`, `user_content_card_reads`, `user_achievements`) | **Next.js Server Components + `pg` (`app_user` + RLS)** | Direct parameterized SQL under `withUserContext()` + RLS with zero redundant client proxy |
 | **Aggregated / gated reads** (domain details with unlock status, task workspace with versioned steps & prerequisites, leaderboards, admin queues) | **Next.js Server Components / `/api/v1` Route Handlers** | Server-side unlock calculation, clean DTOs, pagination, and caching |
 | **Complex mutations & workflows** (task submission, CSV import, task publish + versioning, signed upload URLs, role grants) | **Next.js `/api/v1` Route Handlers + Service Layer** | Zod validation, idempotency checks, rate limiting, and audit logging |
 | **Atomic multi-table invariants** (submission approval + XP ledger + First Blood + `user_stats` + notification) | **PostgreSQL `SECURITY DEFINER` RPC** | Single ACID transaction; eliminates race conditions and partial writes |
-| **Scheduled / async background jobs** (weekly XP reset, competition auto-start/end) | **Supabase Edge Functions (Cron)** | Decoupled from user request latency |
+| **Scheduled / async background jobs** (weekly XP reset, competition auto-start/end) | **`node-cron` Background Worker** | Decoupled from user request latency |
 
 ## 3. Standard Envelopes
 
@@ -57,6 +57,6 @@ DEVQUEST avoids redundant proxy endpoints by routing each operation to the right
 
 - **Structured Request Logging**: Every `/api/v1` handler logs `{ request_id, method, path, user_id, status_code, duration_ms }` without logging tokens, passwords, or PII payloads.
 - **Testing Strategy**:
-  1. **Unit**: Zod schema & domain service tests in Vitest (mocked Supabase ports).
+  1. **Unit**: Zod schema & domain service tests in Vitest (mocked repository ports).
   2. **Contract**: OpenAPI 3.1 schema validation against `docs/openapi.yaml` in CI.
-  3. **Integration**: Route Handler + local Supabase Postgres tests verifying RLS, idempotency, and First Blood concurrency.
+  3. **Integration**: Route Handler + Docker Compose PostgreSQL (`devquest_test`) tests verifying RLS, idempotency, and First Blood concurrency.

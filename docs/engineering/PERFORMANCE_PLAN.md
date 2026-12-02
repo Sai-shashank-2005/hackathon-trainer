@@ -16,7 +16,7 @@ Designed for **100–200 concurrent students** without premature infrastructure 
 
 - **Pagination**: Mandatory on all list endpoints (`default: 20`, `max: 50`); cursor pagination on `xp_ledger`, `notifications`, `admin_audit_logs`.
 - **Caching**: `no-store` for user-specific/admin data; `revalidate: 30` (or `Cache-Control: private, max-age=15`) for `/domains` catalogue metadata.
-- **Realtime Limits**: 1 filtered channel per active user (`notifications:user_id=eq.<uid>`) + optional competition standings channel only while viewing `/competitions/[slug]`. Well within Supabase Realtime limits for 200 concurrent users.
+- **Realtime Limits**: 1 SSE stream per active user (`GET /api/v1/notifications/stream` backed by PostgreSQL `LISTEN/NOTIFY`), well within single-node memory/FD limits for 200 concurrent users.
 - **Notification Fan-Out**: Single set-based `INSERT ... SELECT` SQL statement for 100–200 users (< 20ms), avoiding N+1 loops.
 - **File Uploads**: Direct browser-to-Supabase-Storage via short-lived signed URLs (`<= 10 MB`, MIME allowlist) so Next.js server memory never buffers binary uploads.
 - **Leaderboard Optimization**: Queries `user_stats` (`(total_xp DESC, updated_at ASC)`, `(weekly_xp DESC, updated_at ASC)`) and `user_domain_stats` projections—zero full-table scans on `xp_ledger`.

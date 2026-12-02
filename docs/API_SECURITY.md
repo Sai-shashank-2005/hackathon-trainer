@@ -2,17 +2,17 @@
 
 ## 1. Authentication & JWT Validation
 
-- **Browser Sessions**: Managed by `@supabase/ssr` using `HttpOnly`, `SameSite=Lax`, `Secure` cookies.
-- **Bearer / API Clients**: `Authorization: Bearer <supabase_access_token>` supported for API testing and CLI/automation.
-- **Server Verification Rule**: Every `/api/v1` handler MUST call `supabase.auth.getUser()` (which verifies the JWT against Supabase Auth rather than trusting unverified cookie claims). Never trust client-supplied `user_id` fields.
+- **Browser Sessions**: Managed by **Better Auth** (`better-auth`) using `HttpOnly`, `SameSite=Lax`, `Secure` cookies (`better-auth.session_token`) backed by `auth.sessions` in PostgreSQL.
+- **Bearer / API Clients**: `Authorization: Bearer <session_token>` supported for API testing and CLI/automation.
+- **Server Verification Rule**: Every `/api/v1` handler MUST resolve the session via `auth.api.getSession()` and `requireActiveUser()` (verifying active `auth.sessions` and `profiles.status === 'active'`). Never trust client-supplied `user_id` fields.
 - **Account Status Gate**: Authenticated users whose `profiles.status` is `suspended` or `deactivated` receive `403 ACCOUNT_INACTIVE`.
 
 ## 2. Authorization & Role Enforcement
 
 - Defense in depth:
   1. **Route Handler Guard**: Checks `user_roles` (and `domain_managers` for `domain_manager` scope) before invoking service logic.
-  2. **PostgreSQL RLS**: Enforces identical ownership and role rules at the database layer (using user-scoped Supabase client, not `service_role`, for standard operations).
-  3. **Privileged Operations**: `service_role` is used strictly server-side for admin user provisioning (`auth.admin.createUser` / CSV import) and never exposed to `NEXT_PUBLIC_*` or client bundles.
+  2. **PostgreSQL RLS**: Enforces identical ownership and role rules at the database layer via `withUserContext(userId)` (`SET LOCAL app.current_user_id`) under unprivileged `app_user` (`NOBYPASSRLS`).
+  3. **Privileged Operations**: Admin provisioning (`auth_service` / `SECURITY DEFINER` RPCs) and migrations (`app_migrator`) are strictly server-only and never exposed to `NEXT_PUBLIC_*` or client bundles.
 
 ## 3. Input Validation, SSRF & Upload Hardening
 

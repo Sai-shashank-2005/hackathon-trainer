@@ -4,7 +4,7 @@
 
 ## 1. System Overview
 
-DEVQUEST is planned as a full-stack web application built on **Next.js (App Router) + React + TypeScript** backed by **Supabase (PostgreSQL, Auth, RLS, Storage, Edge Functions)**.
+DEVQUEST is planned as a full-stack web application built on **Next.js (App Router) + React + TypeScript** backed by **Self-Hosted PostgreSQL 17, Better Auth, MinIO/S3 Storage, SSE (`LISTEN/NOTIFY`), and `node-cron`**.
 
 ```text
 Browser / Client Islands
@@ -50,7 +50,7 @@ When application scaffolding begins, organize code cleanly by concern to keep Gi
 - Treat PostgreSQL as the source of truth for integrity: `NOT NULL`, `CHECK`, foreign keys, unique constraints, and targeted indexes.
 - Enforce **Row-Level Security (RLS)** on all public-schema tables; test policies positively (authorized access) and negatively (cross-tenant/unauthorized denial).
 - Generate TypeScript types from the database schema so compile-time contracts stay aligned.
-- Never expose `SUPABASE_SERVICE_ROLE_KEY` or internal secrets to browser code or `NEXT_PUBLIC_*` variables.
+- Never expose `DATABASE_URL`, `AUTH_DATABASE_URL`, `AUTH_SECRET`, or S3 secrets to browser code or `NEXT_PUBLIC_*` variables.
 
 ### Codebase Intelligence (GitNexus)
 - Repository indexing is managed via `gitnexus analyze --index-only` (skipping `.agents/` via `.gitnexusignore` so graph nodes stay focused on source code).

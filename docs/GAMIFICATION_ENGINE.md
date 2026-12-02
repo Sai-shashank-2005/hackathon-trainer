@@ -28,7 +28,7 @@ Even if two evaluators approve two students simultaneously—or two students aut
 - **Global Leaderboard**: `SELECT ... FROM user_stats JOIN profiles ... WHERE profiles.status = 'active' ORDER BY total_xp DESC, updated_at ASC`.
 - **Weekly Leaderboard**: Same query ordered by `weekly_xp DESC, updated_at ASC`.
 - **Domain Leaderboard**: `SELECT ... FROM user_domain_stats ... WHERE domain_id = $1 ORDER BY domain_xp DESC`.
-- **Weekly Reset**: A scheduled Supabase Edge Function runs every Monday at `00:00 UTC`, resetting `user_stats.weekly_xp = 0` and updating `weekly_reset_at = now()` (historical XP remains preserved in `xp_ledger`).
+- **Weekly Reset**: A scheduled `node-cron` background worker runs every **Monday at `00:00 Asia/Kolkata (IST)`**, resetting `user_stats.weekly_xp = 0` and updating `weekly_reset_at = now()` (historical XP remains preserved in `xp_ledger`).
 
 ## 4. Achievements & Streaks
 
