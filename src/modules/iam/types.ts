@@ -26,6 +26,7 @@ export interface NotificationPreferences {
   achievement_unlocked: boolean;
   competition_updates: boolean;
   announcements: boolean;
+  email_digest?: boolean;
   updated_at: string;
 }
 

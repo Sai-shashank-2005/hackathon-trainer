@@ -27,7 +27,7 @@ export function DataTable<T>({ columns, rows, getRowKey, emptyState, caption }: 
     <div className="w-full overflow-x-auto rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)]">
       <table className="w-full border-collapse text-left text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
-        <thead className="border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)]/60 text-xs font-semibold uppercase tracking-wide text-[var(--color-primary)]">
+        <thead className="border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)]/60 text-xs font-semibold text-[var(--color-primary)]">
           <tr>
             {columns.map((col) => (
               <th
