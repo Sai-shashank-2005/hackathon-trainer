@@ -2,25 +2,24 @@
 
 ## 1. Architectural Style: Modular Monolith
 
-DEVQUEST uses a **modular monolith** built on **Next.js (App Router, TypeScript strict)** and **Supabase (PostgreSQL, Auth, RLS, Storage, Realtime)**, with **PostgreSQL transactional functions (`SECURITY DEFINER`)** for atomic multi-table mutations and **Edge Functions** reserved strictly for scheduled/async jobs (e.g., weekly XP reset cron, competition status transitions, optional webhook verification).
+DEVQUEST uses a **modular monolith** built on **Next.js (App Router, TypeScript strict)** and **Self-Hosted PostgreSQL 17** (with Better Auth, PostgreSQL RLS via `SET LOCAL app.current_user_id`, MinIO/S3 object storage, PostgreSQL `LISTEN/NOTIFY` SSE, and a `node-cron` worker). See [SELF_HOSTED_DATABASE_ARCHITECTURE.md](./architecture/SELF_HOSTED_DATABASE_ARCHITECTURE.md) and [MIGRATION_PLAN.md](./architecture/MIGRATION_PLAN.md).
 
-**Explicitly excluded** for 100–200 students: microservices, Kafka, Redis, separate API gateway.
+**Explicitly excluded** for 100–200 students: microservices, Kafka, Redis, Kubernetes.
 
 ```mermaid
 flowchart TB
-    Client["Browser / React Client Islands"] -->|HTTPS + SSR Cookies| Next["Next.js App Router (RSC + /api/v1 Route Handlers)"]
-    Client -->|RLS-Scoped Reads & Realtime| Supa["Supabase Platform (Auth, PostgREST, Storage, Realtime)"]
-    Next -->|"@supabase/ssr (User JWT)"| Supa
-    Next -->|"Service Layer (src/modules/*)"| DB["Supabase PostgreSQL + RPC Functions"]
-    Cron["Supabase Scheduled Edge Functions"] --> DB
+    Client["Browser / React Client Islands"] -->|HTTPS + HttpOnly Cookie| Next["Next.js App Router (RSC + /api/v1 + SSE)"]
+    Next -->|"Better Auth + pg.Pool (app_user + SET LOCAL)"| DB["Self-Hosted PostgreSQL 17 + RLS + RPCs"]
+    Client -->|"Presigned S3 URLs"| S3["MinIO / S3 Storage"]
+    Cron["Node Cron Worker"] --> DB
 ```
 
 ## 2. Repository & Stack Compatibility
 
 Validated against the initialized repository ([AGENTS.md](../AGENTS.md)):
-- **Runtime**: Node.js `v24.22.3`, `npm` / `pnpm`, TypeScript `strict: true`.
+- **Runtime**: Node.js `v24.22.3`, `npm`, TypeScript `strict: true`.
 - **Frontend**: Next.js App Router, React 19, Tailwind CSS.
-- **Data/Auth**: `@supabase/supabase-js` + `@supabase/ssr`, PostgreSQL RLS on every table.
+- **Data/Auth**: `pg` (`node-postgres`), `node-pg-migrate`, `better-auth`, `@aws-sdk/client-s3`, PostgreSQL RLS on every table.
 - **Testing**: Vitest (unit/integration) + Playwright (E2E).
 
 ## 3. Module Boundaries (`src/modules/*`)

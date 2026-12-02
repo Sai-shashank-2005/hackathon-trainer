@@ -1,29 +1,31 @@
 # DEVQUEST — Supabase & Application Security Architecture
 
+> **Target Infrastructure Update**: Updated for self-hosted PostgreSQL + Better Auth ([DATABASE_SECURITY_ARCHITECTURE.md](./architecture/DATABASE_SECURITY_ARCHITECTURE.md), [AUTHENTICATION_ARCHITECTURE.md](./architecture/AUTHENTICATION_ARCHITECTURE.md)).
+
 ## 1. Authentication & Session Model
 
-- **Student & Admin Auth**: Unified Supabase Auth (`auth.users`) with Email/Password and GitHub OAuth. Invited/CSV-imported students receive secure Supabase invite links.
-- **Server-Side Verification**: All Next.js Server Components and `/api/v1` handlers resolve identity exclusively via `supabase.auth.getUser()`.
-- **Active Account Enforcement**: PostgreSQL helper `public.is_active_user()` verifies `auth.uid()` exists in `profiles` with `status = 'active'`. Suspended or deactivated accounts are rejected at both Next.js middleware and RLS.
+- **Student & Admin Auth**: **Better Auth** (`better-auth`) backed by `auth.users` / `auth.sessions` in PostgreSQL with Email/Password (`scrypt`/`argon2id`) and GitHub OAuth. Invited/CSV-imported students receive time-limited single-use invite/reset links.
+- **Server-Side Verification**: All Next.js Server Components and `/api/v1` handlers resolve identity exclusively via `auth.api.getSession()` and `requireActiveUser()`.
+- **Active Account Enforcement**: PostgreSQL helper `app.is_active_user()` verifies `app.current_user_id()` exists in `profiles` with `status = 'active'`. Suspended or deactivated accounts have `auth.sessions` revoked immediately and are blocked by middleware and RLS.
 
 ## 2. RLS Authorization Helpers
 
 ```sql
-CREATE OR REPLACE FUNCTION public.has_role(p_role public.app_role)
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+CREATE OR REPLACE FUNCTION app.has_role(p_role public.app_role)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, app, pg_temp AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.user_roles
-    WHERE user_id = auth.uid() AND role = p_role
+    WHERE user_id = app.current_user_id() AND role = p_role
   );
 $$;
 
-CREATE OR REPLACE FUNCTION public.manages_domain(p_domain_id uuid)
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT public.has_role('super_admin')
-      OR public.has_role('training_admin')
+CREATE OR REPLACE FUNCTION app.manages_domain(p_domain_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, app, pg_temp AS $$
+  SELECT app.has_role('super_admin')
+      OR app.has_role('training_admin')
       OR EXISTS (
         SELECT 1 FROM public.domain_managers
-        WHERE domain_id = p_domain_id AND user_id = auth.uid()
+        WHERE domain_id = p_domain_id AND user_id = app.current_user_id()
       );
 $$;
 ```

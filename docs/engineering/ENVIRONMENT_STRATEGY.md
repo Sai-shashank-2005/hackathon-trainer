@@ -1,14 +1,14 @@
 # DEVQUEST — Environment Strategy
 
-> No Supabase projects are created or credentials exposed in this planning phase.
+> Updated for self-hosted PostgreSQL + Docker Compose ([INFRASTRUCTURE_DEPLOYMENT.md](../architecture/INFRASTRUCTURE_DEPLOYMENT.md)). No credentials are exposed in this planning phase.
 
 ## 1. Environment Tiers
 
-| Environment | Purpose | Supabase Backend | App Hosting | Data & Seed Policy |
+| Environment | Purpose | Database & Storage | App Hosting | Data & Seed Policy |
 | :--- | :--- | :--- | :--- | :--- |
-| **Local Development** | Feature coding, unit/integration/RLS tests | Local Supabase CLI (`supabase start` in Docker) | `next dev` (`http://localhost:3000`) | Deterministic `supabase/seed.sql` + synthetic test users |
-| **Staging / Preview** | PR verification, QA, evaluator UAT, load tests | Dedicated Staging Supabase Project (isolated from Prod) | Vercel Preview / Staging URL | Synthetic cohort data only (never copy Prod PII) |
-| **Production** | Live 100–200+ students & admins | Dedicated Production Supabase Project | Vercel Production (`https://devquest.<domain>`) | Initialized via migrations + curated `github` & `orientation` seed |
+| **Local Development** | Feature coding, unit/integration/RLS tests | Docker Compose (`postgres:17-alpine` with `devquest_dev` & `devquest_test`, `minio`, `mailpit`) | `next dev` (`http://localhost:3000`) | Deterministic `db/seed.sql` + synthetic test users |
+| **Staging / Preview** | PR verification, QA, evaluator UAT, load tests | Isolated Staging Postgres DB + Staging S3/MinIO bucket | Staging VPS / Docker Compose | Synthetic cohort data only (never copy Prod PII) |
+| **Production** | Live 100–200+ students & admins | Production VPS `postgres:17-alpine` (internal network only) + MinIO/S3 | Production VPS (`Caddy` TLS -> `nextjs` container) | Initialized via `node-pg-migrate` + curated `github` & `orientation` seed |
 
 ## 2. Environment Variable Separation
 

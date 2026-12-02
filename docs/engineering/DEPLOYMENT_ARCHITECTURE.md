@@ -1,11 +1,13 @@
 # DEVQUEST — Deployment Architecture
 
+> Updated for self-hosted VPS + Docker Compose ([INFRASTRUCTURE_DEPLOYMENT.md](../architecture/INFRASTRUCTURE_DEPLOYMENT.md)).
+
 ## 1. Hosting Evaluation & Recommendation
 
 | Option | Pros | Cons | Verdict |
 | :--- | :--- | :--- | :--- |
-| **Vercel + Managed Supabase (Recommended)** | Zero-config Next.js App Router, instant PR Preview Deployments, automatic TLS/HTTPS, edge CDN, fast rollbacks | Vendor-coupled edge features if used heavily (avoided by keeping standard Route Handlers) | **Primary Choice** |
-| **Self-Hosted Docker (`next start` on VPS/Coolify/Fly.io)** | Full control over long-running processes & predictable fixed cost | Manual TLS/reverse-proxy, preview-env scripting, and zero-downtime deploy maintenance | **Secondary / Fallback** |
+| **Single VPS + Docker Compose + Caddy (Recommended)** | Full control over PostgreSQL 17, `pg.Pool`, `LISTEN/NOTIFY` SSE, cron worker, and MinIO; predictable cost; zero vendor lock-in | Requires VPS patching, automated `pg_dump` backups, and Caddy setup | **Primary Choice** |
+| **Managed PaaS (Vercel + Managed Postgres)** | Zero server maintenance | Higher cost at scale; serverless cold starts break persistent `LISTEN/NOTIFY` SSE streams | **Deferred** |
 
 **Trade-off Rationale**: For a 100–200 student hackathon training platform, Vercel + Managed Supabase eliminates DevOps toil while keeping the Next.js codebase portable (standard Node/Docker `output: 'standalone'` remains a 1-line switch if self-hosting is ever needed).
 
