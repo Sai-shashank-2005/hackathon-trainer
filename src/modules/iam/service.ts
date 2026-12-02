@@ -71,17 +71,36 @@ export async function getMeContext(userId: string | null | undefined, pool?: Poo
       const ctx = await loadActiveUserFromClient(client, userId!);
       const prefRes = await client.query<NotificationPreferences>(
         `SELECT user_id, in_app_enabled, domain_published, task_published, submission_reviewed,
-                achievement_unlocked, competition_updates, announcements, updated_at
+                achievement_unlocked, competition_updates, announcements, email_digest, updated_at
          FROM public.notification_preferences
          WHERE user_id = $1`,
         [ctx.userId]
       );
 
+      const dmRes = await client.query<{ domain_id: string }>(
+        `SELECT domain_id FROM public.domain_managers WHERE user_id = $1`,
+        [ctx.userId]
+      );
+
+      let stats: Record<string, unknown> | null = null;
+      try {
+        const statsRes = await client.query(
+          `SELECT total_xp, weekly_xp, weekly_reset_at, tasks_completed, first_blood_count,
+                  current_streak_days, longest_streak_days, last_active_date
+           FROM public.user_stats WHERE user_id = $1`,
+          [ctx.userId]
+        );
+        stats = statsRes.rows[0] ?? null;
+      } catch {
+        stats = null;
+      }
+
       return {
         profile: ctx.profile,
         roles: ctx.roles,
-        managed_domain_ids: [] as string[],
+        managed_domain_ids: dmRes.rows.map((r) => r.domain_id),
         notification_preferences: prefRes.rows[0] ?? null,
+        stats,
       };
     },
     pool
@@ -152,6 +171,7 @@ const ALLOWED_PREF_FIELDS = new Set([
   "achievement_unlocked",
   "competition_updates",
   "announcements",
+  "email_digest",
 ]);
 
 /**
@@ -182,7 +202,7 @@ export async function updateMyNotificationPreferences(
          SET ${setClauses.join(", ")}
          WHERE user_id = $1
          RETURNING user_id, in_app_enabled, domain_published, task_published, submission_reviewed,
-                   achievement_unlocked, competition_updates, announcements, updated_at`,
+                   achievement_unlocked, competition_updates, announcements, email_digest, updated_at`,
         values
       );
       const updated = res.rows[0];

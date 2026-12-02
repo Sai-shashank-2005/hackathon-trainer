@@ -1,0 +1,173 @@
+# Use: docker compose --env-file .env.production -f docker-compose.prod.yml ...
+x-app-environment: &app-environment
+  NODE_ENV: production
+  NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?required}
+  DATABASE_URL: ${DATABASE_URL:?required}
+  AUTH_DATABASE_URL: ${AUTH_DATABASE_URL:?required}
+  AUTH_SECRET: ${AUTH_SECRET:?required}
+  AUTH_TRUSTED_ORIGINS: ${AUTH_TRUSTED_ORIGINS:-}
+  GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+  GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+  S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+  S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:?Browser-accessible HTTPS storage origin required}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?required}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?required}
+  S3_REGION: ${S3_REGION:-us-east-1}
+  S3_BUCKET_EVIDENCE: ${S3_BUCKET_EVIDENCE:-submission-evidence}
+  S3_BUCKET_ASSETS: ${S3_BUCKET_ASSETS:-domain-assets}
+  S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+  HEALTH_REQUIRE_STORAGE: "true"
+  HEALTH_REQUIRE_WORKERS: "true"
+  DB_POOL_MAX: ${DB_POOL_MAX:-10}
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?required}
+      STORAGE_DOMAIN: ${STORAGE_DOMAIN:?required}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+    networks: [devquest_internal]
+
+  app:
+    build: { context: ., target: app }
+    restart: unless-stopped
+    environment: *app-environment
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      s3-init: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+    networks: [devquest_internal]
+
+  worker:
+    build: { context: ., target: tools }
+    restart: unless-stopped
+    init: true
+    command: ["npm", "run", "worker"]
+    environment:
+      NODE_ENV: production
+      WORKER_DATABASE_URL: ${WORKER_DATABASE_URL:?required}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "process.exit(Date.now()-Number(require('fs').readFileSync('/tmp/devquest-maintenance-heartbeat','utf8'))<90000?0:1)",
+        ]
+      interval: 30s
+      timeout: 5s
+    networks: [devquest_internal]
+
+  notifications:
+    build: { context: ., target: tools }
+    restart: unless-stopped
+    init: true
+    command: ["npm", "run", "notifications:worker"]
+    environment:
+      NODE_ENV: production
+      WORKER_DATABASE_URL: ${WORKER_DATABASE_URL:?required}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?required}
+      SMTP_HOST: ${SMTP_HOST:?required}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:?required}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "process.exit(Date.now()-Number(require('fs').readFileSync('/tmp/devquest-notifications-heartbeat','utf8'))<90000?0:1)",
+        ]
+      interval: 30s
+      timeout: 5s
+    networks: [devquest_internal]
+
+  migrate:
+    build: { context: ., target: tools }
+    command: ["npm", "run", "db:migrate"]
+    environment:
+      MIGRATOR_DATABASE_URL: ${MIGRATOR_DATABASE_URL:?required}
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [devquest_internal]
+
+  s3-init:
+    build: { context: ., target: tools }
+    command: ["npm", "run", "s3:init"]
+    environment:
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?required}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?required}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+      S3_BUCKET_EVIDENCE: ${S3_BUCKET_EVIDENCE:-submission-evidence}
+      S3_BUCKET_ASSETS: ${S3_BUCKET_ASSETS:-domain-assets}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?required}
+      NODE_ENV: production
+    depends_on: [minio]
+    restart: on-failure:5
+    networks: [devquest_internal]
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      POSTGRES_DB: ${POSTGRES_DB:-devquest_prod}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?required}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?required}
+      MIGRATOR_DB_PASSWORD: ${MIGRATOR_DB_PASSWORD:?required}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?required}
+    volumes:
+      - devquest_pg_prod_data:/var/lib/postgresql/data
+      - ./db/init-prod:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [devquest_internal]
+
+  minio:
+    image: ${S3_IMAGE:-rustfs/rustfs:latest}
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?required}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?required}
+      RUSTFS_CONSOLE_ENABLE: "false"
+    volumes: [devquest_minio_prod_data:/data]
+    networks: [devquest_internal]
+
+volumes:
+  caddy_data:
+  caddy_config:
+  devquest_pg_prod_data:
+  devquest_minio_prod_data:
+networks:
+  devquest_internal:
+    driver: bridge

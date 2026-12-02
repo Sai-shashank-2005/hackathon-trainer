@@ -36,6 +36,7 @@ export const UpdateNotificationPreferencesSchema = z.strictObject({
   achievement_unlocked: z.boolean().optional(),
   competition_updates: z.boolean().optional(),
   announcements: z.boolean().optional(),
+  email_digest: z.boolean().optional(),
 });
 
 export type UpdateProfileInput = z.infer<typeof UpdateProfileSchema>;

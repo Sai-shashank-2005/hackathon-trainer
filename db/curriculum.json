@@ -1,0 +1,476 @@
+[
+  {
+    "slug": "idea-research",
+    "title": "Idea Research & Product Thinking",
+    "levels": [
+      {
+        "title": "Problem discovery",
+        "lesson": "Start with evidence, not features. Interview three people who face the same problem. Ask about the last time it happened, the workaround they used, and what it cost. Avoid asking whether they like your idea: politeness is not demand. Record observations without personal identifiers. Separate a direct observation from your interpretation. Write a problem statement naming one audience, one situation, and one measurable friction.",
+        "project": "Interview evidence brief",
+        "instructions": "Submit anonymized notes from three interviews, a recurring pain point, and a problem statement. Explain one assumption your interviews disproved.",
+        "quiz_id": "idea-research-1",
+        "questions": [
+          {
+            "prompt": "Which question gives stronger evidence?",
+            "options": [
+              "Would you use my app?",
+              "Tell me about the last time this problem happened.",
+              "Do you like this idea?"
+            ],
+            "answer": 1
+          },
+          {
+            "prompt": "Which claim is an observation?",
+            "options": [
+              "People will pay for this.",
+              "Three interviewees copy data between two tools weekly.",
+              "Our solution will be popular."
+            ],
+            "answer": 1
+          }
+        ]
+      },
+      {
+        "title": "MVP experiments",
+        "lesson": "An MVP tests a risky assumption with the smallest useful workflow. Choose one user journey from trigger to result. List what must work and explicitly defer secondary features. Define a success metric before running an experiment; otherwise it is easy to reinterpret any outcome as success. A prototype can test comprehension, but it does not prove willingness to pay. Compare the evidence with the original hypothesis, then decide whether to continue, change scope, or stop.",
+        "project": "Design a measurable MVP",
+        "instructions": "Submit a journey with acceptance criteria, a must-have and deferred feature list, and an experiment with a numerical success threshold.",
+        "quiz_id": "idea-research-2",
+        "questions": [
+          {
+            "prompt": "When should you define success?",
+            "options": ["Before the experiment", "After seeing the results", "Only after launch"],
+            "answer": 0
+          },
+          {
+            "prompt": "Which MVP scope is strongest?",
+            "options": [
+              "Every competitor feature",
+              "One complete journey testing a risky assumption",
+              "Only a visual logo"
+            ],
+            "answer": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "frontend",
+    "title": "Frontend Engineering",
+    "levels": [
+      {
+        "title": "Accessible interfaces",
+        "lesson": "Build the document structure before styling. Use headings in order, buttons for actions, and links for navigation. Every input needs a visible label and useful validation. Keyboard users must reach every action and see focus. Use flexible grid columns, intrinsic sizes, and wrapping text so a 320px viewport does not require horizontal scrolling. Test at 200% zoom. Color alone cannot communicate state: pair color with text or an icon that has an accessible name.",
+        "project": "Build an accessible signup screen",
+        "instructions": "Submit a repository or deployed page plus keyboard-test notes. Include labeled fields, inline errors, visible focus, and screenshots at mobile and desktop sizes.",
+        "quiz_id": "frontend-1",
+        "questions": [
+          {
+            "prompt": "Which element performs an action?",
+            "options": ["A div with a click handler", "A button", "An anchor without href"],
+            "answer": 1
+          },
+          {
+            "prompt": "How should an error be communicated?",
+            "options": [
+              "Red border only",
+              "Text linked to the input and an invalid state",
+              "A placeholder"
+            ],
+            "answer": 1
+          }
+        ]
+      },
+      {
+        "title": "State and data boundaries",
+        "lesson": "Model loading, success, empty, and error states explicitly. Keep derived values derived instead of synchronizing duplicate state with effects. Server Components can read server-only data; interactive islands need Client Components. Never send credentials or hidden authorization data to the browser. Fetch independent server data concurrently using separate pooled connections, but await operations sequentially inside a single database transaction. Prevent duplicate submissions and explain retry behavior.",
+        "project": "Build a resilient task list",
+        "instructions": "Submit a task list with loading, empty and error states, a retry action, and a disabled submit button while saving. Explain which components run on the server.",
+        "quiz_id": "frontend-2",
+        "questions": [
+          {
+            "prompt": "Where should a database password live?",
+            "options": [
+              "Client environment variable",
+              "Server-only environment",
+              "HTML data attribute"
+            ],
+            "answer": 1
+          },
+          {
+            "prompt": "What is a derived value?",
+            "options": [
+              "A filtered list computed from existing state",
+              "A second copy maintained by an effect",
+              "An unrelated global variable"
+            ],
+            "answer": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "backend",
+    "title": "Backend Engineering",
+    "levels": [
+      {
+        "title": "API contracts and validation",
+        "lesson": "Define the request and response contract before writing handlers. Parse untrusted input at the boundary with a strict schema, enforce body size limits, and return stable error codes. Authentication identifies the caller; authorization decides whether that caller may perform this operation. Ignore user IDs supplied as proof of identity. Parameterized SQL keeps data separate from query syntax. A unique constraint can enforce an invariant even when requests race.",
+        "project": "Implement a validated resource endpoint",
+        "instructions": "Submit an endpoint with a strict input schema, parameterized SQL, ownership checks, and tests for malformed input and cross-user access. Include example success and error responses.",
+        "quiz_id": "backend-1",
+        "questions": [
+          {
+            "prompt": "What proves a caller identity?",
+            "options": ["A submitted user_id", "A verified server session", "A hidden form field"],
+            "answer": 1
+          },
+          {
+            "prompt": "What prevents SQL injection?",
+            "options": ["String concatenation", "Parameterized queries", "Removing spaces"],
+            "answer": 1
+          }
+        ]
+      },
+      {
+        "title": "Transactions and idempotency",
+        "lesson": "Use a transaction for changes that must succeed or fail together. Scope request identity with SET LOCAL and release the connection in finally. A transaction belongs to one connection: overlapping queries on that connection should be awaited sequentially. Store an idempotency key with a unique constraint and return the original result on retry. External emails should be represented by an outbox row committed with the business update, then sent by a worker.",
+        "project": "Make a write safe to retry",
+        "instructions": "Implement an idempotent create operation and demonstrate duplicate requests returning the original record. Add a rollback test that proves partial writes do not survive.",
+        "quiz_id": "backend-2",
+        "questions": [
+          {
+            "prompt": "What belongs in one transaction?",
+            "options": [
+              "Only logging",
+              "All database writes in one atomic business operation",
+              "An entire SMTP network session"
+            ],
+            "answer": 1
+          },
+          {
+            "prompt": "What makes retries reliable?",
+            "options": [
+              "A random delay",
+              "A durable unique idempotency key",
+              "Disabling the button only"
+            ],
+            "answer": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "system-design",
+    "title": "System Design",
+    "levels": [
+      {
+        "title": "Capacity and bottlenecks",
+        "lesson": "Begin with workload assumptions: peak requests per second, read/write ratio, object sizes, retention, and acceptable latency. Estimate storage growth and database connections before adding services. Horizontal application scaling requires shared sessions and rate limits, while database capacity still bounds total throughput. Measure latency percentiles and error rate; averages can hide slow users. Use load tests to check the assumptions and identify the first saturated resource.",
+        "project": "Write a capacity plan",
+        "instructions": "Submit peak load assumptions, storage growth calculations, a component diagram, and a connection budget for three app replicas and two workers. Identify a measurable scaling trigger.",
+        "quiz_id": "system-design-1",
+        "questions": [
+          {
+            "prompt": "What changes when app replicas increase?",
+            "options": [
+              "Database capacity becomes unlimited",
+              "Total connection demand increases",
+              "Authorization is unnecessary"
+            ],
+            "answer": 1
+          },
+          {
+            "prompt": "Which metric reveals tail latency?",
+            "options": ["Only average latency", "p95 or p99 latency", "Source file count"],
+            "answer": 1
+          }
+        ]
+      },
+      {
+        "title": "Queues, caches and failure",
+        "lesson": "A cache needs a key, lifetime, and invalidation rule. Avoid caching per-user data under a global key. Queues decouple request latency from slow work, but retries mean consumers must tolerate duplicates. Lease jobs with a deadline so crashed workers do not strand them. Use bounded retries and a failed-job inspection path. Document what happens when the database, queue, or external provider fails; a diagram alone is not a reliability plan.",
+        "project": "Design a reliable background workflow",
+        "instructions": "Submit a sequence diagram and failure table for an email worker, including duplicate delivery, crash after send, lease expiry, and exhausted retries.",
+        "quiz_id": "system-design-2",
+        "questions": [
+          {
+            "prompt": "What delivery assumption is safe for retrying workers?",
+            "options": [
+              "Exactly once is automatic",
+              "A message may be processed more than once",
+              "Retries never overlap"
+            ],
+            "answer": 1
+          },
+          {
+            "prompt": "What must a cache design include?",
+            "options": ["Only a TTL", "Key, lifetime and invalidation rules", "A larger server"],
+            "answer": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "app-security",
+    "title": "Application Security",
+    "levels": [
+      {
+        "title": "Authorization and input boundaries",
+        "lesson": "Treat every request as untrusted even when the UI hides an action. Verify a database-backed session and account status, then authorize the operation on the specific object. Apply row-level security with an unprivileged database role as defense in depth. Mutation endpoints using cookies need origin or CSRF checks. Validate structured inputs, bound lengths, and avoid returning internal exceptions. Test negative cases: an authenticated user should still fail when accessing another user\u2019s record.",
+        "project": "Audit an ownership boundary",
+        "instructions": "Submit an authorization matrix and tests covering anonymous, owner, other-student, and admin requests for a resource. Explain where RLS adds protection.",
+        "quiz_id": "app-security-1",
+        "questions": [
+          {
+            "prompt": "Where must authorization be enforced?",
+            "options": [
+              "Only in navigation",
+              "On the server for every protected operation",
+              "Only on the login page"
+            ],
+            "answer": 1
+          },
+          {
+            "prompt": "Which test is essential?",
+            "options": [
+              "Only a valid owner request",
+              "A second user attempting access",
+              "Only a CSS snapshot"
+            ],
+            "answer": 1
+          }
+        ]
+      },
+      {
+        "title": "Secrets and safe integrations",
+        "lesson": "Store secrets only in server configuration. If a secret is committed, rotate it before rewriting history. Presigned URLs should expire quickly and be scoped to a specific object. Server-side HTTP requests can become SSRF: allowlist the destination, reject credentials in URLs, prevent redirects to other hosts, and impose timeouts. Log identifiers and outcomes, never plaintext passwords or access tokens. Use a threat model to connect each control to a concrete abuse case.",
+        "project": "Harden an external integration",
+        "instructions": "Submit a small threat model and implementation or pseudocode for a safe URL fetcher. Include redirect, timeout, private-address, and credential-leak test cases.",
+        "quiz_id": "app-security-2",
+        "questions": [
+          {
+            "prompt": "What is the first response to a leaked token?",
+            "options": [
+              "Delete the file only",
+              "Rotate or revoke the token",
+              "Hide the repository"
+            ],
+            "answer": 1
+          },
+          {
+            "prompt": "Why bound external request duration?",
+            "options": [
+              "To improve code style",
+              "To prevent stuck requests exhausting resources",
+              "To skip authorization"
+            ],
+            "answer": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "deployment-devops",
+    "title": "Deployment & DevOps",
+    "levels": [
+      {
+        "title": "Reproducible containers",
+        "lesson": "Use a multi-stage image: install from the lockfile, build once, then copy only runtime files. Exclude environment files and private keys from the build context. Run as a non-root user and inject secrets at runtime. Inside Compose, localhost refers to the current container, so databases need their service DNS name. A browser cannot resolve internal service DNS; presigned storage URLs require a public endpoint whose signature remains unchanged.",
+        "project": "Containerize a service",
+        "instructions": "Submit a multi-stage Dockerfile, dockerignore, and Compose file. Demonstrate a non-root runtime, a health check, and configuration that keeps credentials outside the image.",
+        "quiz_id": "deployment-devops-1",
+        "questions": [
+          {
+            "prompt": "What does localhost mean inside a container?",
+            "options": ["The host always", "That container", "Every Compose service"],
+            "answer": 1
+          },
+          {
+            "prompt": "Which files must stay outside build context?",
+            "options": ["Source code", "Real environment secrets and private keys", "The lockfile"],
+            "answer": 1
+          }
+        ]
+      },
+      {
+        "title": "Release and recovery",
+        "lesson": "Build and test one immutable image, apply migrations once, and then roll out application replicas. Readiness answers whether a process can serve traffic; liveness answers whether it is running. Backups are useful only when restores are rehearsed. Track error rate, latency, database saturation, and queue backlog. A rollback plan must account for schema compatibility: expand the schema first and remove old fields only after old application versions are gone.",
+        "project": "Write and rehearse a release runbook",
+        "instructions": "Submit deployment, smoke-test, rollback, and restore commands. Record evidence from a restore into an isolated database and define release acceptance thresholds.",
+        "quiz_id": "deployment-devops-2",
+        "questions": [
+          {
+            "prompt": "How many migration runners should deploy a release?",
+            "options": ["One controlled runner", "Every app replica concurrently", "None"],
+            "answer": 0
+          },
+          {
+            "prompt": "What validates a backup?",
+            "options": ["Its filename", "A successful restore rehearsal", "Only its file size"],
+            "answer": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "ai-ml",
+    "title": "AI & Machine Learning",
+    "levels": [
+      {
+        "title": "Data and evaluation",
+        "lesson": "Define the task, representative examples, and a baseline before choosing a model. Split evaluation data from development examples to reduce leakage. Track a metric that reflects the user goal; accuracy alone can hide costly failure classes. For a classifier, inspect false positives and false negatives separately. Keep an evaluation set with edge cases and document label uncertainty. An improvement should be measured against the same held-out examples, not a few hand-picked demonstrations.",
+        "project": "Build an evaluation baseline",
+        "instructions": "Submit a small anonymized dataset with development and evaluation splits, a baseline, a metric definition, and an error analysis with at least three failure cases.",
+        "quiz_id": "ai-ml-1",
+        "questions": [
+          {
+            "prompt": "Why use held-out examples?",
+            "options": [
+              "To make the dataset smaller",
+              "To measure generalization without tuning on the answers",
+              "To avoid evaluation"
+            ],
+            "answer": 1
+          },
+          {
+            "prompt": "What should accompany an aggregate score?",
+            "options": ["Only a demo", "Analysis of meaningful failure cases", "A larger prompt"],
+            "answer": 1
+          }
+        ]
+      },
+      {
+        "title": "Retrieval and safe tools",
+        "lesson": "Retrieval-augmented generation separates document retrieval from answer generation. Store provenance and cite the retrieved evidence; a fluent answer is not proof. Enforce access control before retrieving content. Treat documents and model outputs as untrusted: neither may grant permission to run a tool. Validate tool arguments, cap cost and execution time, and require application authorization for writes. Evaluate retrieval quality separately from answer correctness so failures can be diagnosed.",
+        "project": "Prototype a grounded assistant",
+        "instructions": "Submit a retrieval prototype or design with citations, a no-evidence response, authorization checks, and evaluation cases for malicious document instructions and inaccessible records.",
+        "quiz_id": "ai-ml-2",
+        "questions": [
+          {
+            "prompt": "Can a retrieved document authorize a tool?",
+            "options": [
+              "Yes if it sounds official",
+              "No, authorization comes from application policy",
+              "Yes if the model agrees"
+            ],
+            "answer": 1
+          },
+          {
+            "prompt": "Why evaluate retrieval separately?",
+            "options": [
+              "To avoid testing answers",
+              "To distinguish missing evidence from generation errors",
+              "To increase token usage"
+            ],
+            "answer": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "github",
+    "title": "Collaborative Engineering / GitHub",
+    "levels": [
+      {
+        "title": "Repository Foundations & Clean Commits",
+        "quiz_id": "github-1",
+        "questions": [
+          {
+            "prompt": "What should a commit contain?",
+            "options": ["One coherent change", "All unrelated work", "Real API keys"],
+            "answer": 0
+          },
+          {
+            "prompt": "What belongs in .env.example?",
+            "options": [
+              "Production credentials",
+              "Placeholder variable names and values",
+              "Personal tokens"
+            ],
+            "answer": 1
+          }
+        ]
+      },
+      {
+        "title": "Branching Workflows & Pull Requests",
+        "quiz_id": "github-2",
+        "questions": [
+          {
+            "prompt": "What helps a PR reviewer?",
+            "options": [
+              "A concrete behavior change and test evidence",
+              "Only a title",
+              "A screenshot of the lockfile"
+            ],
+            "answer": 0
+          },
+          {
+            "prompt": "When should CI run?",
+            "options": [
+              "On pull requests before merge",
+              "Only after an outage",
+              "Never on branches"
+            ],
+            "answer": 0
+          }
+        ]
+      },
+      {
+        "title": "Merge Conflict Resolution & Code Review",
+        "quiz_id": "github-3",
+        "questions": [
+          {
+            "prompt": "After resolving a conflict, what must you do?",
+            "options": [
+              "Assume the combined behavior works",
+              "Review the result and run relevant tests",
+              "Delete both changes"
+            ],
+            "answer": 1
+          },
+          {
+            "prompt": "Which review comment is useful?",
+            "options": [
+              "This is bad",
+              "This path permits cross-user access; add an ownership check",
+              "Rewrite everything"
+            ],
+            "answer": 1
+          }
+        ]
+      },
+      {
+        "title": "Issues, Project Boards, CI & Hackathon Ops",
+        "quiz_id": "github-4",
+        "questions": [
+          {
+            "prompt": "What makes an issue actionable?",
+            "options": [
+              "A vague title",
+              "Acceptance criteria and an owner",
+              "Only a priority color"
+            ],
+            "answer": 1
+          },
+          {
+            "prompt": "What should happen near demo time?",
+            "options": [
+              "Unbounded new features",
+              "A scope freeze and production smoke test",
+              "Disable tests"
+            ],
+            "answer": 1
+          }
+        ]
+      }
+    ]
+  }
+]
