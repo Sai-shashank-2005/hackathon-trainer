@@ -81,13 +81,14 @@ jobs:
         run: |
           npm run db:migrate:test
           npm run db:seed
+      - name: Generate ephemeral CI test secret
+        run: echo "AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - name: Run unit and PostgreSQL RLS integration tests
         env:
           REQUIRE_DB_TESTS: "true"
           TEST_DATABASE_URL: postgres://app_user:devquest_app_local@127.0.0.1:5432/devquest_test
           TEST_AUTH_DATABASE_URL: postgres://auth_service:devquest_auth_local@127.0.0.1:5432/devquest_test
           TEST_MIGRATOR_DATABASE_URL: postgres://app_migrator:devquest_migrator_local@127.0.0.1:5432/devquest_test
-          AUTH_SECRET: ci-test-secret-at-least-32-bytes-long-1234
           NEXT_PUBLIC_APP_URL: http://localhost:3000
           S3_ENDPOINT: http://127.0.0.1:9000
           S3_REGION: us-east-1

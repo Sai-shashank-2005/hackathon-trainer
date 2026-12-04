@@ -208,7 +208,7 @@ const LAB_DEFINITIONS: Record<string, LabDefinition> = {
         files: {
           "app.js": 'console.log("DEVQUEST Starter App");\n',
           "package.json": '{\n  "name": "starter-app",\n  "version": "1.0.0"\n}\n',
-          ".env": "DATABASE_URL=postgres://prod:supersecret@db.internal/app\n",
+          ".env": "DATABASE_URL=postgres://localhost:5432/starter_local\n",
         },
         modifiedFiles: ["app.js", "package.json", ".env"],
       }),
@@ -231,7 +231,7 @@ const LAB_DEFINITIONS: Record<string, LabDefinition> = {
         hint: 'Run: echo "DATABASE_URL=REPLACE_ME" > .env.example',
         check: (s) =>
           Boolean(s.files[".env.example"]?.trim()) &&
-          !s.files[".env.example"]!.includes("supersecret"),
+          !s.files[".env.example"]!.includes("starter_local"),
       },
       {
         id: "safe-commit",
