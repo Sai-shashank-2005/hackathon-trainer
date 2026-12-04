@@ -104,7 +104,7 @@ export function AppShell({ profile, roles, children }: AppShellProps) {
             className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-[var(--color-primary)]"
             onClick={() => setMobileOpen(false)}
           >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[var(--color-primary)] text-sm font-bold text-white">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[var(--color-action-primary)] text-sm font-bold text-white">
               DQ
             </span>
             <span>DEVQUEST</span>
@@ -126,7 +126,7 @@ export function AppShell({ profile, roles, children }: AppShellProps) {
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-11 items-center gap-2.5 rounded-[8px] px-3 py-2 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-[var(--color-primary)] text-white"
+                    ? "bg-[var(--color-action-primary)] text-white"
                     : "text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]"
                 }`}
               >
@@ -159,7 +159,7 @@ export function AppShell({ profile, roles, children }: AppShellProps) {
             <Link
               href={inAdmin ? "/dashboard" : "/admin"}
               onClick={() => setMobileOpen(false)}
-              className="mt-3 inline-flex w-full items-center justify-center rounded-[6px] bg-[var(--color-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#141e38]"
+              className="mt-3 inline-flex w-full items-center justify-center rounded-[6px] bg-[var(--color-action-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--color-action-hover)]"
             >
               {inAdmin ? "Open learning workspace" : "Open Admin Control Center"}
             </Link>
@@ -208,7 +208,7 @@ export function AppShell({ profile, roles, children }: AppShellProps) {
       </aside>
 
       <div className="flex min-h-screen min-w-0 flex-col">
-        <header className="hidden items-center justify-between gap-4 border-b border-[var(--color-border-subtle)] bg-white/80 px-8 py-4 lg:flex">
+        <header className="hidden items-center justify-between gap-4 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)]/90 px-8 py-4 backdrop-blur lg:flex">
           <p className="text-sm">
             <span className="text-[var(--color-text-secondary)]">
               {inAdmin ? "Administration" : "Your learning"}
@@ -230,7 +230,7 @@ export function AppShell({ profile, roles, children }: AppShellProps) {
             href="/dashboard"
             className="inline-flex items-center gap-2 font-bold text-[var(--color-primary)]"
           >
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--color-primary)] text-xs font-bold text-white">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--color-action-primary)] text-xs font-bold text-white">
               DQ
             </span>
             <span>DEVQUEST</span>

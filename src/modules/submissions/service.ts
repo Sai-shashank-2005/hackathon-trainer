@@ -6,6 +6,7 @@ import { AppError } from "@/lib/api/errors";
 import { withUserContext } from "@/lib/db";
 import { assertEvidenceKeyOwnership } from "@/lib/storage";
 import { checkTaskAccessAndPrerequisites } from "@/modules/tasks";
+import { evaluateTerminalLab } from "@/modules/terminal";
 
 const PRIVATE_HOSTNAME_SUFFIXES = [".local", ".internal", ".localhost", ".arpa"];
 
@@ -224,24 +225,68 @@ export async function submitTaskEvidence(
         assertEvidenceKeyOwnership(userId, pathKey);
       }
 
-      if (task.submission_format === "github_url" && !sanitizedGithubUrl) {
-        throw new AppError("VALIDATION_ERROR", "A valid GitHub HTTPS URL is required.");
-      }
+      const terminalLabId =
+        typeof task.verification_config?.terminal_lab === "string"
+          ? task.verification_config.terminal_lab
+          : null;
+      const rawTerminalCommands = input.payload?.terminal_commands;
+      const hasTerminalCommands = Boolean(terminalLabId) && Array.isArray(rawTerminalCommands);
+
+      let terminalFeedback: string | null = null;
       if (
-        task.submission_format === "text" &&
-        (!input.submission_text || input.submission_text.trim().length === 0)
+        terminalLabId &&
+        (hasTerminalCommands ||
+          (!sanitizedGithubUrl && !input.submission_text && attachments.length === 0))
       ) {
-        throw new AppError("VALIDATION_ERROR", "Submission text is required.");
-      }
-      if (task.submission_format === "file_upload" && attachments.length === 0) {
-        throw new AppError("VALIDATION_ERROR", "At least one uploaded evidence file is required.");
-      }
-      if (
-        task.submission_format === "url_and_notes" &&
-        !sanitizedGithubUrl &&
-        !input.submission_text
-      ) {
-        throw new AppError("VALIDATION_ERROR", "Provide a repository URL or submission notes.");
+        if (
+          !Array.isArray(rawTerminalCommands) ||
+          rawTerminalCommands.length === 0 ||
+          rawTerminalCommands.length > 200 ||
+          rawTerminalCommands.some((c) => typeof c !== "string" || c.length > 500)
+        ) {
+          throw new AppError(
+            "VALIDATION_ERROR",
+            "Run commands in the interactive terminal to complete the lab objectives before submitting."
+          );
+        }
+        const labEval = evaluateTerminalLab(terminalLabId, rawTerminalCommands);
+        if (!labEval) {
+          throw new AppError("UNPROCESSABLE_ENTITY", "Terminal lab is not configured.");
+        }
+        if (!labEval.allPassed) {
+          const remaining = labEval.items
+            .filter((item) => !item.completed)
+            .map((item) => item.label)
+            .join("; ");
+          throw new AppError(
+            "VALIDATION_ERROR",
+            `Complete all terminal lab objectives first. Remaining: ${remaining}`
+          );
+        }
+        terminalFeedback = `All ${labEval.totalCount} terminal lab objectives verified automatically.`;
+      } else {
+        if (task.submission_format === "github_url" && !sanitizedGithubUrl) {
+          throw new AppError("VALIDATION_ERROR", "A valid GitHub HTTPS URL is required.");
+        }
+        if (
+          task.submission_format === "text" &&
+          (!input.submission_text || input.submission_text.trim().length === 0)
+        ) {
+          throw new AppError("VALIDATION_ERROR", "Submission text is required.");
+        }
+        if (task.submission_format === "file_upload" && attachments.length === 0) {
+          throw new AppError(
+            "VALIDATION_ERROR",
+            "At least one uploaded evidence file is required."
+          );
+        }
+        if (
+          task.submission_format === "url_and_notes" &&
+          !sanitizedGithubUrl &&
+          !input.submission_text
+        ) {
+          throw new AppError("VALIDATION_ERROR", "Provide a repository URL or submission notes.");
+        }
       }
 
       // Check auto-eval requirements if applicable
@@ -330,7 +375,7 @@ export async function submitTaskEvidence(
           [
             insertedId,
             quizResult && !quizResult.passed ? "rejected" : "approved",
-            quizResult?.feedback ?? "Auto-verified upon submission.",
+            quizResult?.feedback ?? terminalFeedback ?? "Auto-verified upon submission.",
           ]
         );
         evaluation = evalRes.rows[0]?.evaluate_submission ?? null;

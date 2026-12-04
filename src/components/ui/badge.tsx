@@ -12,7 +12,7 @@ const BADGE_CLASSES: Record<BadgeVariant, string> = {
   warning: "bg-[var(--color-warning-bg)] text-[var(--color-warning-fg)]",
   danger: "bg-[var(--color-danger-bg)] text-[var(--color-danger-fg)]",
   info: "bg-[var(--color-info-bg)] text-[var(--color-info-fg)]",
-  "first-blood": "bg-[var(--color-accent)] text-[var(--color-primary)] font-semibold",
+  "first-blood": "bg-[#064e3b] text-[#6ee7b7] border border-[#10b981]/30 font-semibold",
 };
 
 /**

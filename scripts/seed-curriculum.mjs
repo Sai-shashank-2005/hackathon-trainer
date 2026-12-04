@@ -3,7 +3,21 @@ export async function seedCurriculum(client) {
   const tracks = JSON.parse(
     await readFile(new URL("../db/curriculum.json", import.meta.url), "utf8")
   );
-  for (const track of tracks) {
+  // Only prepare and publish the first domain (Collaboration / slug: github).
+  // All other domains remain locked (coming_soon) until explicitly unlocked.
+  await client.query(
+    `UPDATE public.domains
+     SET status = 'coming_soon', published_at = NULL
+     WHERE is_onboarding = false AND slug <> 'github'`
+  );
+  await client.query(
+    `DELETE FROM public.levels
+     WHERE domain_id IN (
+       SELECT id FROM public.domains WHERE is_onboarding = false AND slug <> 'github'
+     )`
+  );
+
+  for (const track of tracks.filter((t) => t.slug === "github")) {
     const domain = await client.query("SELECT id FROM public.domains WHERE slug = $1", [
       track.slug,
     ]);

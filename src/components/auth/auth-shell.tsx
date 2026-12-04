@@ -20,31 +20,31 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
     >
       <section
         aria-label="DEVQUEST platform overview"
-        className="flex flex-col justify-between gap-8 rounded-[16px] bg-[var(--color-primary)] p-8 text-white lg:col-span-5 lg:min-h-[540px]"
+        className="flex flex-col justify-between gap-8 rounded-[16px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-8 text-[var(--color-text-primary)] lg:col-span-5 lg:min-h-[540px]"
       >
         <div className="flex flex-col gap-6">
           <Link
             href="/"
-            className="inline-flex w-fit items-center gap-2.5 text-lg font-bold tracking-tight text-white"
+            className="inline-flex w-fit items-center gap-2.5 text-lg font-bold tracking-tight text-[var(--color-primary)]"
           >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[var(--color-accent)] text-sm font-bold text-[var(--color-primary)]">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[var(--color-action-primary)] text-sm font-bold text-white">
               DQ
             </span>
             <span>DEVQUEST</span>
           </Link>
 
           <div className="flex flex-col gap-3">
-            <h1 className="text-2xl font-bold leading-snug tracking-tight lg:text-3xl">
+            <h1 className="text-2xl font-bold leading-snug tracking-tight text-[var(--color-primary)] lg:text-3xl">
               Practical engineering training built for real team shipping.
             </h1>
-            <p className="text-sm leading-relaxed text-slate-200">
+            <p className="text-sm leading-relaxed text-[var(--color-text-secondary)]">
               Complete domain challenges, submit verified GitHub evidence, earn XP and First Blood
               rewards, and track cohort progress in one place.
             </p>
           </div>
         </div>
 
-        <ul className="flex flex-col gap-4 border-t border-white/15 pt-6 text-sm text-slate-100">
+        <ul className="flex flex-col gap-4 border-t border-[var(--color-border-subtle)] pt-6 text-sm text-[var(--color-text-primary)]">
           <li className="flex items-start gap-3">
             <Terminal
               className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-accent)]"

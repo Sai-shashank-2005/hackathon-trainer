@@ -7,7 +7,7 @@ export default function LoadingWorkspace() {
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            className="h-32 rounded-xl border border-[var(--color-border-subtle)] bg-white motion-safe:animate-pulse"
+            className="h-32 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] motion-safe:animate-pulse"
           />
         ))}
       </div>
