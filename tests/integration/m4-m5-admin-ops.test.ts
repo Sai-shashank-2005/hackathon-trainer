@@ -758,7 +758,10 @@ describeIfDb("M4 & M5 Admin Ops, Six-Role RBAC, Competitions, Notifications & Wo
     expect(response.status).toBe(201);
     const profile = (await response.json()).data.student;
     createdUserIds.push(profile.id);
-    await migratorPool.query("UPDATE public.email_outbox SET available_at=now() - interval '1 day' WHERE user_id=$1", [profile.id]);
+    await migratorPool.query(
+      "UPDATE public.email_outbox SET available_at=now() - interval '1 day' WHERE user_id=$1",
+      [profile.id]
+    );
     const [first, second] = await Promise.all([
       migratorPool.query("SELECT * FROM public.claim_emails(20)"),
       migratorPool.query("SELECT * FROM public.claim_emails(20)"),

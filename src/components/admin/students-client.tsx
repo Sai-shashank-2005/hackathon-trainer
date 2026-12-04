@@ -17,7 +17,12 @@ export interface StudentRow {
 
 export function AdminStudentsClient({ initialStudents }: { initialStudents: StudentRow[] }) {
   const router = useRouter();
+  const [students, setStudents] = React.useState<StudentRow[]>(initialStudents);
   const [passwordStudent, setPasswordStudent] = React.useState<StudentRow | null>(null);
+
+  React.useEffect(() => {
+    setStudents(initialStudents);
+  }, [initialStudents]);
   const [email, setEmail] = React.useState("");
   const [fullName, setFullName] = React.useState("");
   const [csvContent, setCsvContent] = React.useState("");
@@ -49,6 +54,13 @@ export function AdminStudentsClient({ initialStudents }: { initialStudents: Stud
       }
       setEmail("");
       setFullName("");
+      if (json?.data?.student) {
+        const created = json.data.student as Omit<StudentRow, "total_xp" | "roles">;
+        setStudents((prev) => [
+          { ...created, total_xp: 0, roles: ["student"] },
+          ...prev.filter((s) => s.id !== created.id),
+        ]);
+      }
       setNotice({
         variant: "success",
         title: "Student provisioned",
@@ -102,6 +114,9 @@ export function AdminStudentsClient({ initialStudents }: { initialStudents: Stud
       }),
     });
     if (res.ok) {
+      setStudents((prev) =>
+        prev.map((s) => (s.id === student.id ? { ...s, status: nextStatus } : s))
+      );
       router.refresh();
     }
   }
@@ -201,7 +216,7 @@ export function AdminStudentsClient({ initialStudents }: { initialStudents: Stud
             ),
           },
         ]}
-        rows={initialStudents}
+        rows={students}
         getRowKey={(r) => r.id}
         emptyState={
           <EmptyState title="No students found" description="Provision students above." />

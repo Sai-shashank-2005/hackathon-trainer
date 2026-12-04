@@ -23,12 +23,10 @@ test.describe("M2–M5 Learning, Gamification, Competitions, Notifications & Adm
 
     await page.goto("/domains");
     await expect(page.getByRole("heading", { name: "Engineering Domains" })).toBeVisible();
-    await expect(page.getByText("Collaborative Engineering / GitHub").first()).toBeVisible();
+    await expect(page.getByText("Collaboration").first()).toBeVisible();
     await page.getByRole("link", { name: "Explore domain", exact: true }).first().click();
     await expect(page).toHaveURL(/\/domains\/github/);
-    await expect(
-      page.getByRole("heading", { name: "Collaborative Engineering / GitHub" })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Collaboration" })).toBeVisible();
 
     await page.goto("/leaderboard");
     await expect(page.getByRole("heading", { name: "Leaderboard", exact: true })).toBeVisible();

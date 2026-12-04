@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CheckCircle2, Compass, Rocket, Trophy } from "lucide-react";
-import { Badge, Button, Card } from "@/components/ui";
+import { Badge, buttonClassName, Card } from "@/components/ui";
 import { requireAuthenticatedUser } from "@/lib/auth";
 import { getDomainDetailBySlug } from "@/modules/domains";
 
@@ -102,21 +102,22 @@ export default async function OnboardingPage() {
           </p>
           <div className="flex flex-wrap gap-3">
             {practiceTask && (
-              <Link href={`/tasks/${practiceTask.id}`}>
-                <Button variant="primary">
-                  {practiceTask.progress_status === "completed" ? (
-                    <>
-                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                      <span>Review completed practice task</span>
-                    </>
-                  ) : (
-                    <span>Open practice task</span>
-                  )}
-                </Button>
+              <Link
+                href={`/tasks/${practiceTask.id}`}
+                className={buttonClassName({ variant: "primary" })}
+              >
+                {practiceTask.progress_status === "completed" ? (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    <span>Review completed practice task</span>
+                  </>
+                ) : (
+                  <span>Open practice task</span>
+                )}
               </Link>
             )}
-            <Link href="/domains/github">
-              <Button variant="secondary">Jump to GitHub Domain</Button>
+            <Link href="/domains/github" className={buttonClassName({ variant: "secondary" })}>
+              Jump to GitHub Domain
             </Link>
           </div>
         </Card>

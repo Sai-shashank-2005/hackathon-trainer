@@ -1,39 +1,41 @@
 :root {
+  color-scheme: dark;
+
   /* Typography */
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Brand & Surfaces (Light-first MVP, WCAG 2.2 AA verified) */
-  --color-primary: #1c294b; /* 12.73:1 on #F7F1E7, 14.30:1 on #FFFFFF */
-  --color-bg-canvas: #f7f1e7; /* Warm Sand background */
-  --color-bg-surface: #ffffff; /* Cards, panels, modals */
-  --color-bg-subtle: #efe6d8; /* Subtle tinted hover/header surface */
+  /* Brand & Surfaces (Minimal Dark Theme, WCAG 2.2 AA verified) */
+  --color-primary: #f1f5f9; /* Crisp off-white heading ink */
+  --color-bg-canvas: #090d14; /* Deep graphite canvas */
+  --color-bg-surface: #111723; /* Elevated cards, sidebar, panels */
+  --color-bg-subtle: #192232; /* Hover, pills, subtle tracks */
 
   /* Actions & Accents */
-  --color-action-brand: #c85a00; /* Reference primary action (4.27:1 white — large/icons) */
-  --color-action-primary: #b85200; /* WCAG AA normal-text button fill (4.95:1 with #FFFFFF) */
-  --color-action-hover: #9f4700; /* Hover state for primary action */
-  --color-accent: #f58c2c; /* Accent fill (5.91:1 with #1C294B ink) */
+  --color-action-brand: #10b981; /* Emerald brand accent */
+  --color-action-primary: #047857; /* Accessible emerald button fill (>5.4:1 with #FFFFFF) */
+  --color-action-hover: #065f46; /* Hover state for primary action */
+  --color-accent: #10b981; /* Progress fill & highlights */
 
   /* Typography */
-  --color-text-primary: #0f172a; /* 15.89:1 on #F7F1E7 */
-  --color-text-secondary: #475569; /* 6.74:1 on #F7F1E7 */
-  --color-border-subtle: #d8cfc0; /* Warm neutral border */
+  --color-text-primary: #e2e8f0; /* Primary body text */
+  --color-text-secondary: #94a3b8; /* Secondary muted text */
+  --color-border-subtle: #232e42; /* Subtle dark hairline border */
 
-  /* Semantic Statuses (all >= 4.5:1 foreground/background) */
-  --color-success-fg: #15803d;
-  --color-success-bg: #dcfce7;
-  --color-warning-fg: #92400e;
-  --color-warning-bg: #fef3c7;
-  --color-danger-fg: #b91c1c;
-  --color-danger-bg: #fee2e2;
-  --color-info-fg: #1d4ed8;
-  --color-info-bg: #dbeafe;
+  /* Semantic Statuses (High contrast on dark surfaces) */
+  --color-success-fg: #6ee7b7;
+  --color-success-bg: #064e3b;
+  --color-warning-fg: #fcd34d;
+  --color-warning-bg: #451a03;
+  --color-danger-fg: #fca5a5;
+  --color-danger-bg: #450a0a;
+  --color-info-fg: #93c5fd;
+  --color-info-bg: #172554;
 
   /* Elevation */
-  --shadow-level-1: 0 1px 3px rgba(15, 23, 42, 0.08);
-  --shadow-level-2: 0 10px 25px -5px rgba(15, 23, 42, 0.12);
-  --shadow-level-3: 0 20px 40px -10px rgba(15, 23, 42, 0.2);
+  --shadow-level-1: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-level-2: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+  --shadow-level-3: 0 20px 40px -10px rgba(0, 0, 0, 0.6);
 
   /* Motion */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
